@@ -629,12 +629,12 @@ try {
   // a sum: worked out by Shoebox over every matching document
   await d.locator('#ask-q').fill('Wie viel haben wir insgesamt für Strom bezahlt?');
   await d.locator('#ask-q').press('Enter');
-  await d.locator('.calc .figure strong').waitFor();
+  await d.locator('.calc .figure strong').nth(1).waitFor(); // the first question ("Was kostet …") has a sum too
   const strom = (await api(d, '/api/docs?q=stromrechnung&limit=50')).docs.filter((x) => /strom/i.test(x.title));
   const wantSum = strom.reduce((n, x) => n + (x.amount_cents || 0), 0);
-  const shownSum = await d.locator('.calc .figure strong').innerText();
+  const shownSum = await d.locator('.calc .figure strong').last().innerText();
   if (!shownSum.replace(/[^\d]/g, '').endsWith(String(wantSum))) problems.push(`sum: shows ${shownSum}, the archive says ${wantSum} cents`);
-  await d.locator('.calc summary').click();
+  await d.locator('.calc summary').last().click();
   await shot(d, '53-ask-sum');
   await setAI({ enabled: false });
   chatSrv.close();
