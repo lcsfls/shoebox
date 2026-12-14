@@ -182,7 +182,9 @@ func (a *App) runCalc(libs []Library, p calcPlan) *calcResult {
 // ftsWords: the words as an FTS query, each with its beginnings ("strom" finds "Stromrechnung"), any of them.
 func ftsWords(s string) string {
 	var parts []string
-	for _, w := range strings.FieldsFunc(s, func(r rune) bool { return !(r == '-' || r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r > 127) }) {
+	for _, w := range strings.FieldsFunc(s, func(r rune) bool {
+		return !(r == '-' || r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r > 127)
+	}) {
 		if w = strings.Trim(w, "-"); len([]rune(w)) >= 3 {
 			parts = append(parts, `"`+w+`"*`)
 		}
@@ -238,4 +240,3 @@ func calcText(r *calcResult) string {
 	}
 	return b.String()
 }
-
