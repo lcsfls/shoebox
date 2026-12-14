@@ -3,7 +3,7 @@
   import { tick } from 'svelte';
   import { api } from '../lib/api.js';
   import { route } from '../lib/router.js';
-  import { formatDate } from '../lib/format.js';
+  import { formatDate, formatAmount } from '../lib/format.js';
   import Icon from '../components/Icon.svelte';
 
   let q = $state($route.query.get('q') || '');
@@ -22,7 +22,7 @@
     list?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     try {
       const r = await api.post('/api/ask', { question });
-      Object.assign(t, { answer: r.answer, sources: r.sources, busy: false });
+      Object.assign(t, { answer: r.answer, sources: r.sources, calc: r.calc, busy: false });
     } catch (err) {
       Object.assign(t, { error: err.message, busy: false });
     }
@@ -63,6 +63,26 @@
           {#if t.busy}<p class="muted">Looking through the documents …</p>
           {:else if t.error}<p class="error">{t.error}</p>
           {:else}
+            {#if t.calc}
+              <!-- worked out by Shoebox over every matching document, not by the model -->
+              <div class="calc">
+                <div class="figure">
+                  <strong>{t.calc.kind === 'sum' ? formatAmount(t.calc.total_cents) : t.calc.count}</strong>
+                  <span class="muted small">{t.calc.kind === 'sum' ? `from ${t.calc.with_amount} document${t.calc.with_amount === 1 ? '' : 's'}${t.calc.count > t.calc.with_amount ? ` (${t.calc.count - t.calc.with_amount} without an amount)` : ''}` : `document${t.calc.count === 1 ? '' : 's'}`} · {t.calc.filter}</span>
+                </div>
+                {#if t.calc.items.length}
+                  <details>
+                    <summary>{t.calc.items.length === t.calc.count ? `The ${t.calc.count} documents` : `The newest ${t.calc.items.length} of ${t.calc.count}`}</summary>
+                    <ul class="items">
+                      {#each t.calc.items as it (it.id)}
+                        <li><a href="/doc/{it.id}">{it.title || 'Untitled'}</a><span class="muted small">{[it.sender, it.date && formatDate(it.date)].filter(Boolean).join(' · ')}</span>
+                          <span class="amt">{it.amount_cents != null ? formatAmount(it.amount_cents) : '—'}</span></li>
+                      {/each}
+                    </ul>
+                  </details>
+                {/if}
+              </div>
+            {/if}
             <p>{@html render(t)}</p>
             {#if t.sources.length}
               <ol class="sources">
@@ -97,6 +117,15 @@
   .answer { padding: 14px 16px; line-height: 1.5; }
   .answer p { margin: 0; }
   .answer :global(.cite) { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; padding: 0 4px; margin: 0 1px; border-radius: 999px; background: var(--chip); color: var(--chip-ink); font-size: 0.75em; font-weight: 700; text-decoration: none; vertical-align: 0.15em; }
+  .calc { margin-bottom: 12px; padding: 12px 14px; border-radius: 12px; background: var(--field); border: 1px solid var(--line); }
+  .figure { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .figure strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .calc details { margin-top: 8px; }
+  .calc summary { cursor: pointer; font-size: 0.9rem; color: var(--accent); }
+  .items { list-style: none; margin: 6px 0 0; padding: 0; font-size: 0.9rem; }
+  .items li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--line); }
+  .items li a { font-weight: 600; }
+  .items .amt { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .sources { margin: 12px 0 0; padding: 10px 0 0 1.4em; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
   .sources a { font-weight: 600; }
   .sources span { margin-left: 6px; }

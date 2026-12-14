@@ -24,7 +24,7 @@ Name the documents you use as [1], [2] … right where you use them.
 When the documents don't answer the question, say so plainly; never guess dates, amounts or names.
 For sums, add only the amounts listed with the documents and show the items you added.
 Dates: today is %s.
-
+%s
 DOCUMENTS
 %s
 QUESTION
@@ -61,15 +61,15 @@ func (a *App) handleAsk(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Asking needs an AI model (Settings → Text recognition & AI).")
 		return
 	}
-	answer, sources, err := a.ask(r.Context(), s, a.userLibraries(userFrom(r)), clean(q, 500))
+	answer, sources, calc, err := a.ask(r.Context(), s, a.userLibraries(userFrom(r)), clean(q, 500))
 	if err != nil {
 		fail(w, 502, err.Error())
 		return
 	}
-	writeJSON(w, 200, map[string]any{"answer": answer, "sources": sources})
+	writeJSON(w, 200, map[string]any{"answer": answer, "sources": sources, "calc": calc})
 }
 
-func (a *App) ask(ctx context.Context, s AISettings, libs []Library, q string) (string, []askSource, error) {
+func (a *App) ask(ctx context.Context, s AISettings, libs []Library, q string) (string, []askSource, *calcResult, error) {
 	names := map[int64]string{}
 	for _, l := range libs {
 		names[l.ID] = l.Name
@@ -146,11 +146,37 @@ func (a *App) ask(ctx context.Context, s AISettings, libs []Library, q string) (
 		list = append(list, c)
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].score > list[j].score })
+	// a sum or a count: Shoebox works it out over every matching document; the
+	// newest of them go to the model first, so it can name them
+	calc := a.calculate(ctx, s, libs, q)
+	if calc != nil {
+		if calc.Count == 0 {
+			return "No documents match: " + calc.Filter + ".", []askSource{}, calc, nil
+		}
+		seen := map[int64]bool{}
+		var first []*cand
+		for _, it := range calc.Items {
+			if len(first) == askDocs {
+				break
+			}
+			c := found[it.ID]
+			if c == nil {
+				c = &cand{id: it.ID}
+			}
+			first, seen[it.ID] = append(first, c), true
+		}
+		for _, c := range list {
+			if !seen[c.id] {
+				first = append(first, c)
+			}
+		}
+		list = first
+	}
 	if len(list) > askDocs {
 		list = list[:askDocs]
 	}
 	if len(list) == 0 {
-		return "I found no documents about that.", []askSource{}, nil
+		return "I found no documents about that.", []askSource{}, nil, nil
 	}
 	// the documents for the model: what Shoebox knows, then the closest pieces of text
 	var ctxText strings.Builder
@@ -192,14 +218,18 @@ func (a *App) ask(ctx context.Context, s AISettings, libs []Library, q string) (
 		budget -= len(text)
 		ctxText.WriteString(text + "\n\n")
 	}
-	prompt := fmt.Sprintf(askPrompt, todayISO(), ctxText.String(), q)
+	figures := ""
+	if calc != nil {
+		figures = "\nFIGURES SHOEBOX WORKED OUT OVER ALL MATCHING DOCUMENTS (exact: give these numbers as they are, don't add up yourself):\n" + calcText(calc)
+	}
+	prompt := fmt.Sprintf(askPrompt, todayISO(), figures, ctxText.String(), q)
 	ans, err := a.chat(ctx, s, []chatMessage{{Role: "user", Content: prompt}}, 700)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, err
 	}
 	ans = strings.TrimSpace(stripThinking(ans))
 	if ans == "" {
-		return "", nil, errors.New("the model gave no answer")
+		return "", nil, nil, errors.New("the model gave no answer")
 	}
 	// the sources it named first, the others after
 	cited := map[int]bool{}
@@ -209,7 +239,7 @@ func (a *App) ask(ctx context.Context, s AISettings, libs []Library, q string) (
 		}
 	}
 	sort.SliceStable(sources, func(i, j int) bool { return cited[sources[i].N] && !cited[sources[j].N] })
-	return ans, sources, nil
+	return ans, sources, calc, nil
 }
 
 var reCite = regexp.MustCompile(`\[(\d+)\]`)

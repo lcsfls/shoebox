@@ -605,9 +605,12 @@ try {
     let b = '';
     q.on('data', (c) => (b += c));
     q.on('end', () => {
-      const prompt = JSON.parse(b).messages[0].content;
+      const body = JSON.parse(b);
+      const prompt = body.messages[0].content;
       const m = prompt.match(/\[1\] "([^"]+)"/);
-      const content = m ? `Das steht in „${m[1]}“ [1].` : 'Dazu finde ich nichts.';
+      let content = m ? `Das steht in „${m[1]}“ [1].` : 'Dazu finde ich nichts.';
+      // asked for a filter (with a schema): a sum over the electricity bills
+      if (body.response_format) content = JSON.stringify({ aggregate: 'sum', words: 'Strom', tags: [], sender: '', from: '', to: '' });
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ choices: [{ message: { content } }] }));
     });
@@ -623,6 +626,16 @@ try {
   const cited = await d.locator('.sources li a').first().getAttribute('href');
   if (!/^\/doc\/\d+$/.test(cited || '')) problems.push('ask: no source link ' + cited);
   await shot(d, '52-ask');
+  // a sum: worked out by Shoebox over every matching document
+  await d.locator('#ask-q').fill('Wie viel haben wir insgesamt für Strom bezahlt?');
+  await d.locator('#ask-q').press('Enter');
+  await d.locator('.calc .figure strong').waitFor();
+  const strom = (await api(d, '/api/docs?q=stromrechnung&limit=50')).docs.filter((x) => /strom/i.test(x.title));
+  const wantSum = strom.reduce((n, x) => n + (x.amount_cents || 0), 0);
+  const shownSum = await d.locator('.calc .figure strong').innerText();
+  if (!shownSum.replace(/[^\d]/g, '').endsWith(String(wantSum))) problems.push(`sum: shows ${shownSum}, the archive says ${wantSum} cents`);
+  await d.locator('.calc summary').click();
+  await shot(d, '53-ask-sum');
   await setAI({ enabled: false });
   chatSrv.close();
   log('ask ok');

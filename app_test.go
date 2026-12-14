@@ -1200,3 +1200,74 @@ func TestAsk(t *testing.T) {
 		t.Errorf("nothing found, but: %v (prompt %q)", out, prompt)
 	}
 }
+
+func TestAskSums(t *testing.T) {
+	a := testApp(t)
+	do, session := testHTTP(t, a)
+	anna := session("/api/setup", map[string]string{"code": a.setupCode, "username": "anna", "password": "long-password-1"})
+	if code, out, _ := do("POST", "/api/users", map[string]any{"username": "ben", "password": "long-password-2", "role": "member"}, anna, 0); code != 200 {
+		t.Fatalf("add ben: %d %v", code, out)
+	}
+	var plans int
+	var answerPrompt string
+	plan := `{"aggregate":"sum","words":"Strom","tags":[],"sender":"","from":"2025-01-01","to":"2025-12-31"}`
+	chat := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in map[string]any
+		json.NewDecoder(r.Body).Decode(&in)
+		content := "Insgesamt 1.023,00 € [1]."
+		if _, ok := in["response_format"]; ok { // the plan
+			plans++
+			content = plan
+		} else {
+			answerPrompt = in["messages"].([]any)[0].(map[string]any)["content"].(string)
+		}
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": content}}}})
+	}))
+	defer chat.Close()
+	s := a.settings()
+	s.AI = AISettings{Enabled: true, BaseURL: chat.URL, Model: "m", TimeoutSec: 30}
+	a.saveSettings(s)
+	cents := func(c int64) *int64 { return &c }
+	var want int64
+	for m := 1; m <= 12; m++ {
+		c := int64(8000 + m*100) // 81,00 … 92,00
+		want += c
+		a.insertDoc(NewDoc{Status: "filed", Path: fmt.Sprintf("2025/%02d/s.pdf", m), Title: fmt.Sprintf("Stromrechnung %02d", m), Sender: "Stadtwerke",
+			Date: fmt.Sprintf("2025-%02d-15", m), AmountCents: cents(c), LibraryID: 1, Text: "Abschlag Strom"})
+	}
+	a.insertDoc(NewDoc{Status: "filed", Path: "2024/12/s.pdf", Title: "Stromrechnung 12", Date: "2024-12-15", AmountCents: cents(9999), LibraryID: 1})
+	a.insertDoc(NewDoc{Status: "filed", Path: "2025/05/m.pdf", Title: "Mietvertrag", Date: "2025-05-01", AmountCents: cents(120000), LibraryID: 1,
+		Text: "Strom und Gas zahlt der Mieter selbst."})
+	a.insertDoc(NewDoc{Status: "filed", Path: "x.pdf", Title: "Stromrechnung Ben", Date: "2025-03-01", AmountCents: cents(5000), LibraryID: a.homeLib(2)})
+
+	code, out, _ := do("POST", "/api/ask", map[string]any{"question": "Was haben wir 2025 insgesamt für Strom bezahlt?"}, anna, 0)
+	if code != 200 || out["calc"] == nil {
+		t.Fatalf("ask: %d %v", code, out)
+	}
+	c := out["calc"].(map[string]any)
+	if int64(c["total_cents"].(float64)) != want || c["count"] != 12.0 || len(c["items"].([]any)) != 12 {
+		t.Errorf("calc: total %v (want %d), count %v", c["total_cents"], want, c["count"])
+	}
+	if !strings.Contains(answerPrompt, fmt.Sprintf("Total %d.%02d over 12 documents", want/100, want%100)) {
+		t.Errorf("the model wasn't given the figures:\n%s", answerPrompt)
+	}
+	// a count
+	plan = `{"aggregate":"count","words":"","tags":[],"sender":"Stadtwerke","from":"","to":""}`
+	_, out, _ = do("POST", "/api/ask", map[string]any{"question": "Wie viele Briefe kamen von den Stadtwerken?"}, anna, 0)
+	if c := out["calc"].(map[string]any); c["kind"] != "count" || c["count"] != 12.0 {
+		t.Errorf("count: %v", c)
+	}
+	// nothing matches: said so without asking the model for an answer
+	plan = `{"aggregate":"sum","words":"Zahnarzt","tags":[],"sender":"","from":"","to":""}`
+	answerPrompt = ""
+	_, out, _ = do("POST", "/api/ask", map[string]any{"question": "Wie viel kostete der Zahnarzt insgesamt?"}, anna, 0)
+	if !strings.HasPrefix(fmt.Sprint(out["answer"]), "No documents match") || answerPrompt != "" {
+		t.Errorf("no match: %v", out)
+	}
+	// not a sum or a count: no plan at all
+	n := plans
+	do("POST", "/api/ask", map[string]any{"question": "Wer ist unser Stromanbieter?"}, anna, 0)
+	if plans != n {
+		t.Error("a plan for a question without a sum")
+	}
+}
