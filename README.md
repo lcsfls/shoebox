@@ -103,6 +103,14 @@ To get HTTPS at home:
 2. **Shoebox speaks HTTPS itself:** `SB_TLS_CERT` and `SB_TLS_KEY` point to a certificate and its key. A self-signed one makes every phone warn, so a real certificate is the better choice here too.
 3. **Only to try it on one phone:** in Chrome on Android, `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, enter Shoebox's address (e.g. `http://192.168.1.50:8080`) and restart Chrome. The live camera then works on that phone only; not for everyday use.
 
+### OCRia-nano instead of Tesseract
+
+[OCRia-nano](https://huggingface.co/llamaindex/OCRia-nano) by LlamaIndex is a small text recognition model (32 M parameters) that runs on the CPU, through LiteParse's `lit` tool. It reads German letters with umlauts, ß and € as well as Tesseract and is usually better on photos and tables; Shoebox puts its lines into the PDF as a hidden text layer, so the PDF stays searchable and selectable everywhere. About 1.5 s per page and up to about 450 MB of memory while it reads.
+
+1. Install LiteParse (Node.js 18 or newer, **x86_64 only**): `SHOEBOX_OCRIA=1 bash install.sh`, or `docker build --build-arg OCRIA=1 …`, or by hand `npm install -g @llamaindex/liteparse`.
+2. *Settings → Text recognition → Download OCRia-nano*: after asking, it loads the model from huggingface.co and ONNX Runtime from GitHub (about 110 MB) into the data folder. The model weights come under their own licence (a modified OpenRAIL), shown after the download.
+3. Choose *OCRia-nano*. Whenever it fails or isn't there, Tesseract reads instead.
+
 ### A local AI model for reading
 
 Under *Settings → Text recognition & AI*, enter the address of any OpenAI-compatible server (vLLM, Ollama, LM Studio, llama.cpp) and the model name. *Test connection* lists the models the server offers.

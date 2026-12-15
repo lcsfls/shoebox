@@ -1271,3 +1271,91 @@ func TestAskSums(t *testing.T) {
 		t.Error("a plan for a question without a sum")
 	}
 }
+
+// a stand-in for LiteParse's lit: "models list" says the model is there,
+// "parse" answers in lit's JSON (or fails, with LIT_FAIL set)
+const fakeLit = `#!/bin/sh
+case "$1" in
+--version) echo 2.24.0 ;;
+models) [ "$2" = list ] && echo "ocria-nano@1.5.1  111.0 MB  $HOME/.cache/liteparse/models/ocria-nano" ;;
+parse)
+  [ -n "$LIT_FAIL" ] && { echo "boom" >&2; exit 1; }
+  for x in "$@"; do case "$x" in --format|--quiet|-o|-*) case "$x" in --format|--quiet|-o) ;; *) echo "error: unknown option '$x'" >&2; exit 1 ;; esac ;; esac; done
+  while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+  cat > "$out" <<'J'
+{"pages":[{"page":1,"width":595.2,"height":841.92,"text":"Stadtwerke Musterstadt GmbH\nGrüße aus Köln: 84,20 €","text_items":[
+ {"text":"Stadtwerke Musterstadt GmbH","x":56.8,"y":55.2,"width":337,"height":26.3},
+ {"text":"Grüße aus Köln: 84,20 €","x":56.8,"y":120,"width":250,"height":14}]}]}
+J
+  ;;
+esac
+`
+
+func TestOCRia(t *testing.T) {
+	needTools(t, "tesseract", "qpdf", "pdftotext", "pdfinfo", "pdftoppm")
+	a := testApp(t)
+	lit := filepath.Join(t.TempDir(), "lit")
+	os.WriteFile(lit, []byte(fakeLit), 0o755)
+	t.Setenv("SB_LIT", lit)
+	s := a.settings()
+	s.OCREngine = "ocria"
+	a.saveSettings(s)
+
+	j := waitJob(t, a, scanJob(t, a, 1))
+	d, _ := a.getDoc(j.DocID)
+	if d == nil || d.OCR != "ocria" {
+		t.Fatalf("scan with OCRia-nano: %+v (%s)", d, j.Error)
+	}
+	p, _ := a.docFile(d)
+	// a real hidden text layer: other PDF viewers find the words, umlauts and € too
+	if layer := pdfText(context.Background(), p); !strings.Contains(layer, "Grüße aus Köln: 84,20 €") {
+		t.Errorf("text layer: %q", layer)
+	}
+	if !strings.Contains(a.docText(d.ID), "Stadtwerke Musterstadt GmbH") {
+		t.Error("the text isn't searchable")
+	}
+	// lit fails: Tesseract reads it after all
+	t.Setenv("LIT_FAIL", "1")
+	a.ocria.checked = time.Time{}
+	j = waitJob(t, a, scanJob(t, a, 2))
+	if d, _ = a.getDoc(j.DocID); d == nil || d.OCR != "tesseract" || !strings.Contains(strings.ToLower(a.docText(d.ID)), "stadtwerke") {
+		t.Errorf("fallback: %+v (%s)", d, j.Error)
+	}
+	// chosen, but lit isn't installed: Tesseract, no error
+	t.Setenv("SB_LIT", filepath.Join(t.TempDir(), "missing"))
+	a.ocria.checked = time.Time{}
+	j = waitJob(t, a, scanJob(t, a, 3))
+	if d, _ = a.getDoc(j.DocID); d == nil || d.OCR != "tesseract" {
+		t.Errorf("without lit: %+v (%s)", d, j.Error)
+	}
+}
+
+// With the real OCRia-nano: SB_TEST_LIT (the lit command) and
+// SB_TEST_LIT_HOME (a home whose .cache/liteparse holds the model).
+func TestOCRiaReal(t *testing.T) {
+	lit, home := os.Getenv("SB_TEST_LIT"), os.Getenv("SB_TEST_LIT_HOME")
+	if lit == "" || home == "" {
+		t.Skip("set SB_TEST_LIT and SB_TEST_LIT_HOME to test with the real model")
+	}
+	needTools(t, "qpdf", "pdftotext", "pdfinfo")
+	a := testApp(t)
+	t.Setenv("SB_LIT", lit)
+	os.MkdirAll(a.litHome(), 0o750)
+	os.Symlink(filepath.Join(home, ".cache"), filepath.Join(a.litHome(), ".cache"))
+	s := a.settings()
+	s.OCREngine = "ocria"
+	a.saveSettings(s)
+	j := waitJob(t, a, scanJob(t, a, 1))
+	d, _ := a.getDoc(j.DocID)
+	if d == nil || d.OCR != "ocria" {
+		t.Fatalf("real OCRia-nano: %+v (%s)", d, j.Error)
+	}
+	p, _ := a.docFile(d)
+	layer := pdfText(context.Background(), p)
+	for _, want := range []string{"Stadtwerke Musterstadt", "Gesamtbetrag", "84,20"} {
+		if !strings.Contains(layer, want) {
+			t.Errorf("text layer lacks %q:\n%s", want, layer)
+		}
+	}
+	t.Logf("OCRia-nano text layer:\n%s", layer)
+}

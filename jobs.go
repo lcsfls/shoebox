@@ -217,19 +217,17 @@ func (a *App) processIncoming(ctx context.Context, job *Job, step func(string)) 
 			}
 		} else {
 			step("Recognizing text")
-			if text, err = ocrPDF(ctx, first, out, s.Languages); err != nil {
+			if text, ocr, err = a.recognizePDF(ctx, first, out); err != nil {
 				return 0, err
 			}
-			ocr = "tesseract"
 		}
 	} else if aiOnly && imagesToPDF(job.files, out) == nil {
 		// the pictures as they are (a TIFF or WebP goes the Tesseract way below)
 	} else {
 		step("Recognizing text")
-		if text, err = ocrImages(ctx, job.files, s.Languages, out); err != nil {
+		if text, ocr, err = a.recognizeImages(ctx, job.files, out); err != nil {
 			return 0, err
 		}
-		ocr = "tesseract"
 	}
 
 	var aiFacts *Facts
@@ -244,9 +242,9 @@ func (a *App) processIncoming(ctx context.Context, job *Job, step func(string)) 
 			// the model gave nothing: Tesseract after all, so the document has its text
 			step("Recognizing text")
 			tmp := filepath.Join(job.dir, "tesseract.pdf")
-			if t, err := ocrPDF(ctx, out, tmp, s.Languages); err == nil {
+			if t, engine, err := a.recognizePDF(ctx, out, tmp); err == nil {
 				os.Rename(tmp, out)
-				text, ocr = t, "tesseract"
+				text, ocr = t, engine
 			} else {
 				log.Printf("text recognition failed: %v", err)
 			}
@@ -534,7 +532,7 @@ func (a *App) processFolderFile(ctx context.Context, lib int64, rel string, step
 		// keep the untouched original on the local disk, just in case
 		copyFile(abs, filepath.Join(a.cfg.DataDir, "originals", srcSHA+".pdf"))
 		tmp := filepath.Join(filepath.Dir(abs), ".shoebox-"+randomToken(6)+".pdf")
-		t, err := ocrPDF(ctx, abs, tmp, s.Languages)
+		t, engine, err := a.recognizePDF(ctx, abs, tmp)
 		if err != nil {
 			os.Remove(tmp)
 			return err
@@ -546,7 +544,7 @@ func (a *App) processFolderFile(ctx context.Context, lib int64, rel string, step
 			os.Remove(tmp)
 			return err
 		}
-		text, ocr = t, "tesseract"
+		text, ocr = t, engine
 		ocrMillis = time.Since(started).Milliseconds()
 		return nil
 	}

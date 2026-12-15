@@ -83,13 +83,54 @@
       testing = false;
     }
   }
+  // OCRia-nano through LiteParse: is it there, download it (only when asked), remove it
+  let ocria = $state(null);
+  let ocriaTimer;
+  async function ocriaState() {
+    clearTimeout(ocriaTimer);
+    try { ocria = await api.get('/api/ocria'); } catch { ocria = null; }
+    if (ocria?.pulling) ocriaTimer = setTimeout(ocriaState, 2000);
+  }
+  onMount(ocriaState);
+  $effect(() => () => clearTimeout(ocriaTimer));
+  async function pullOCRia() {
+    if (!confirm('Download OCRia-nano now?\n\nFrom huggingface.co (llamaindex/OCRia-nano): the models, about 110 MB with ONNX Runtime (from GitHub), into the data folder on the server.\n\nThe model weights come under their own licence (a modified OpenRAIL), shown after the download.')) return;
+    try { await api.post('/api/ocria/model'); ocriaState(); } catch (err) { toast(err.message, 'error', 6000); }
+  }
+  async function removeOCRia() {
+    if (!confirm('Remove the OCRia-nano model from the server? Tesseract reads again.')) return;
+    try { await api.del('/api/ocria/model'); ocriaState(); } catch (err) { toast(err.message, 'error'); }
+  }
   const names = { deu: 'German', eng: 'English', fra: 'French', spa: 'Spanish', ita: 'Italian', nld: 'Dutch', pol: 'Polish', tur: 'Turkish', por: 'Portuguese' };
 </script>
 
 {#if s}
   <form class="card sec" onsubmit={save}>
-    <h2>Tesseract</h2>
-    <p class="muted">Reads every scan on the server and makes the PDF searchable. Pick the languages of your documents.</p>
+    <h2>Text recognition</h2>
+    <div class="engines" role="radiogroup" aria-label="Text recognition">
+      <label class="check"><input type="radio" name="engine" value="tesseract" checked={s.ocr_engine !== 'ocria'} onchange={() => (s.ocr_engine = 'tesseract')} />
+        <span>Tesseract<span class="hint">The classic, on every server. Reads in the languages chosen below.</span></span></label>
+      <label class="check"><input type="radio" name="engine" value="ocria" checked={s.ocr_engine === 'ocria'} onchange={() => (s.ocr_engine = 'ocria')} disabled={!ocria?.ready && s.ocr_engine !== 'ocria'} />
+        <span>OCRia-nano <span class="muted small">by LlamaIndex, 32M parameters, on the CPU</span><span class="hint">Usually more exact on photos and tables, finds each line's script by itself. Needs LiteParse on the server (x86_64) and its model, downloaded once below. Whenever it fails, Tesseract reads instead.</span></span></label>
+    </div>
+    {#if ocria}
+      <div class="ocria small">
+        {#if !ocria.installed}
+          <p>LiteParse isn't installed on the server{ocria.arch_ok ? '' : ', and it is only built for x86_64'}. With the installer: <span class="mono">SHOEBOX_OCRIA=1 bash install.sh</span>; by hand: <span class="mono">npm install -g @llamaindex/liteparse</span> (Node.js 18 or newer). See the README.</p>
+        {:else if ocria.pulling}
+          <p>Downloading OCRia-nano …</p><progress></progress>
+        {:else if ocria.ready}
+          <p>OCRia-nano is there (LiteParse {ocria.version}). <button type="button" class="btn small ghost" onclick={removeOCRia}>Remove the model</button></p>
+        {:else}
+          <p>LiteParse {ocria.version} is installed; the OCRia-nano model isn't downloaded yet.</p>
+          <div><button type="button" class="btn" onclick={pullOCRia}><Icon name="download" />Download OCRia-nano (about 110 MB, from Hugging Face)</button></div>
+        {/if}
+        {#if ocria.error}<p class="error">Download failed: {ocria.error}</p>{/if}
+        {#if ocria.output && !ocria.pulling}<details><summary>What the download said (licence notice)</summary><pre class="out">{ocria.output}</pre></details>{/if}
+      </div>
+    {/if}
+    <h3 class="sub-h">Tesseract's languages</h3>
+    <p class="muted">Tesseract reads every scan on the server and makes the PDF searchable (also when OCRia-nano can't). Pick the languages of your documents.</p>
     <div class="langs">
       {#each langs as l (l)}
         <label class="chip lang" class:on={chosen.includes(l)}><input type="checkbox" checked={chosen.includes(l)} onchange={() => toggleLang(l)} />{names[l] || l}</label>
@@ -163,6 +204,10 @@
 {/if}
 
 <style>
+  .engines { display: flex; flex-direction: column; gap: 8px; }
+  .ocria { background: var(--field); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .ocria p { margin: 0; }
+  .ocria .out { white-space: pre-wrap; font-size: 0.75rem; max-height: 240px; overflow: auto; margin: 6px 0 0; }
   .sub-h { font-size: 1rem; margin: 10px 0 -4px; }
   .langs { display: flex; flex-wrap: wrap; gap: 8px; }
   .lang { cursor: pointer; min-height: 36px; padding: 0 14px; background: var(--card); border: 1px solid var(--line); color: var(--ink-2); }

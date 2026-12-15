@@ -53,6 +53,7 @@ type App struct {
 	enrich    enrichRun // the AI model going through older documents
 	embedding embedder  // semantic search: the indexer
 	vectors   vecIndex  // … and the vectors in memory
+	ocria     ocriaState
 }
 
 func env(k, def string) string {
@@ -217,6 +218,9 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /api/todo", a.auth(a.handleTodo))
 	mux.HandleFunc("GET /api/semantic", a.auth(a.handleSemanticStatus))
 	mux.HandleFunc("POST /api/ask", a.auth(a.handleAsk))
+	mux.HandleFunc("GET /api/ocria", a.admin(a.handleOCRiaStatus))
+	mux.HandleFunc("POST /api/ocria/model", a.admin(a.handleOCRiaPull))
+	mux.HandleFunc("DELETE /api/ocria/model", a.admin(a.handleOCRiaPull))
 	mux.HandleFunc("GET /api/docs/zip", a.auth(a.handleDocsZip))
 	mux.HandleFunc("POST /api/docs/{id}/enrich", a.member(a.handleDocEnrich))
 	mux.HandleFunc("GET /api/ai/enrich", a.admin(a.handleEnrichAll))

@@ -24,6 +24,7 @@ type AISettings struct {
 type Settings struct {
 	Pattern      string      `json:"pattern"`       // file name pattern inside the archive
 	Languages    string      `json:"languages"`     // Tesseract languages, e.g. deu+eng
+	OCREngine    string      `json:"ocr_engine"`    // tesseract | ocria (OCRia-nano through LiteParse; Tesseract when it isn't there)
 	Workers      int         `json:"workers"`       // documents processed at the same time
 	WatchMinutes int         `json:"watch_minutes"` // look for new files in the archive every N minutes, 0 = off
 	WatchOCR     bool        `json:"watch_ocr"`     // add a text layer to PDFs found in the archive that have none

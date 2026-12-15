@@ -23,6 +23,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 1000 --user-group --home-dir /data --shell /usr/sbin/nologin shoebox \
     && mkdir -p /data /archive && chown shoebox:shoebox /data /archive
+# optional: LiteParse for the OCRia-nano text recognition (x86_64 only),
+#   docker build --build-arg OCRIA=1 …; the model is downloaded later in the app
+ARG OCRIA=0
+ARG TARGETARCH
+RUN if [ "$OCRIA" = 1 ] && [ "${TARGETARCH:-amd64}" = amd64 ]; then \
+      apt-get update && apt-get install -y --no-install-recommends nodejs npm \
+      && npm install -g --no-audit --no-fund @llamaindex/liteparse@2 \
+      && npm cache clean --force && rm -rf /var/lib/apt/lists/*; \
+    fi
 COPY --from=build /shoebox /usr/local/bin/shoebox
 ENV SB_DATA=/data SB_ARCHIVE=/archive SB_LISTEN=:8080
 VOLUME ["/data", "/archive"]

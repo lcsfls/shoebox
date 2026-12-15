@@ -11,6 +11,9 @@
 #   SHOEBOX_PORT     port to listen on                           (8080)
 #   SHOEBOX_LANGS    Tesseract languages, space separated        (deu eng)
 #   SHOEBOX_VERSION  release tag to install, e.g. v0.1.0         (latest)
+#   SHOEBOX_OCRIA    1: also install LiteParse (Node.js) for the OCRia-nano
+#                    text recognition, x86_64 only; the model itself is
+#                    downloaded later in Settings → Text recognition   (0)
 set -euo pipefail
 
 REPO="lcsfls/shoebox"
@@ -55,6 +58,16 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 # shellcheck disable=SC2086
 apt-get install -y -qq --no-install-recommends $pkgs >/dev/null
+
+if [ "${SHOEBOX_OCRIA:-0}" = 1 ]; then
+  if [ "$ARCH" = amd64 ]; then
+    say "Installing Node.js and LiteParse (for OCRia-nano)"
+    apt-get install -y -qq --no-install-recommends nodejs npm >/dev/null
+    npm install -g --no-audit --no-fund @llamaindex/liteparse@2 >/dev/null
+  else
+    say "LiteParse (OCRia-nano) is only built for x86_64: skipped, Tesseract reads"
+  fi
+fi
 
 if ! id shoebox >/dev/null 2>&1; then
   say "Creating the user shoebox"
