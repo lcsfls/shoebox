@@ -1,0 +1,5 @@
+2026/12/15 22:15:20 library 1 moved into /tmp/sb/archive/family (0 entries)
+2026/12/15 22:15:20 No account yet. Open Shoebox in the browser and use this setup code: 3B06557A
+2026/12/15 22:15:20 Shoebox ci-2a5c339 listening on 127.0.0.1:8080 (data: /tmp/sb/data, archive: /tmp/sb/archive)
+2026/12/15 22:15:49 archive scan: 1 new, 0 gone
+2026/12/15 22:16:20 statistics export: Post "http://127.0.0.1:18002/write": dial tcp 127.0.0.1:18002: connect: connection refused
