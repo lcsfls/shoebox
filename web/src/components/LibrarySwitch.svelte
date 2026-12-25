@@ -81,7 +81,7 @@
 
 {#if $libraries.length > 1 || admin}
   <div class="libswitch" class:compact bind:this={root}>
-    <button bind:this={button} type="button" class="current" aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-label="Library: {$currentLibrary?.name}"
+    <button bind:this={button} type="button" class="current" data-snow="10" aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-label="Library: {$currentLibrary?.name}"
       onclick={toggle} onkeydown={key}>
       <Icon name="folder" size={16} />
       <span class="name">{$currentLibrary?.name}</span>

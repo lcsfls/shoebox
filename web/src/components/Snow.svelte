@@ -3,13 +3,16 @@
   // on the top edges of the cards while the page stays open. Moving the
   // pointer along a snowy edge from left to right rolls the snow up into a
   // snowball, which stays where it was left. One canvas above everything,
-  // which takes no clicks; it rests while the tab is hidden.
+  // which takes no clicks. While the tab is hidden it rests, and catches up on
+  // that time's snow when the tab is back.
   import { onMount } from 'svelte';
   import { cornerOf, drop } from '../lib/stage.js';
 
   const COL = 3; // width of one column of settled snow, px
   const MAX = 18; // the deepest snow on an edge, px
-  const SURFACES = '.card, .snowcap, .todo > li:first-child';
+  const AWAY = 300; // at most this many seconds are caught up on
+  // data-snow: an edge in the menu, with the depth it has room for
+  const SURFACES = ".card, .snowcap, .todo > li:first-child, .side [data-snow], .side [aria-current='page'] > .hl";
   // snow one flake leaves behind: a visible layer after half a minute,
   // a thick one after a few
   const FALL = Number(localStorage.getItem('sb-snow-rate')) || 4;
@@ -44,20 +47,26 @@
     // the top edges snow can lie on: cards in view, wide enough
     function measure() {
       const out = [];
+      const open = document.querySelector('.side .libswitch .menu')?.getBoundingClientRect(); // lies over the menu's edges
       for (const el of document.querySelectorAll(SURFACES)) {
-        const r = el.getBoundingClientRect();
-        if (r.width < 60 || r.bottom < 0 || r.top > h || r.top < 0 || el.closest('[role="dialog"]')) continue;
+        const mark = el.classList.contains('hl'); // the text marker reaches a little past its words
+        let r = el.getBoundingClientRect();
+        if (mark) r = new DOMRect(r.x - 6, r.y - 1, r.width + 12, r.height);
+        if (open && r.top > open.top - 5 && r.top < open.bottom + 20) continue;
+        if (r.width < 40 || r.bottom < 0 || r.top > h || r.top < 0 || el.closest('[role="dialog"]')) continue;
         let cap = caps.get(el);
         const n = Math.ceil(r.width / COL);
         if (!cap || cap.cols.length !== n) {
           // the ground falls away at the rounded corners, and the steeper it is, the less snow it holds
           const corner = Math.min(cornerOf(el), r.width / 2, r.height / 2);
+          const max = Number(el.dataset.snow) || (mark ? 6 : MAX);
           const ground = Float32Array.from({ length: n }, (_, i) => drop(Math.min(r.width, (i + 0.5) * COL), r.width, corner));
           const holds = ground.map((g, i) => {
             const steep = Math.abs((ground[i + 1] ?? corner) - (ground[i - 1] ?? corner)) / (2 * COL);
-            return MAX * Math.max(0, 1 - steep / 1.3) ** 0.8;
+            const end = corner < 4 ? Math.min(1, (Math.min(i, n - 1 - i) + 0.5) * COL / 16) : 1; // a bare end can't hold a wall of snow
+            return max * Math.sin(end * Math.PI / 2) * Math.max(0, 1 - steep / 1.3) ** 0.8;
           });
-          cap = { cols: new Float32Array(n), balls: [], ground, holds, corner, slip: [0, 0] };
+          cap = { cols: new Float32Array(n), balls: [], ground, holds, max, corner, slip: [0, 0] };
           caps.set(el, cap);
         }
         out.push({ el, cap, top: r.top, left: r.left, right: r.right });
@@ -83,12 +92,12 @@
         prev = cur;
       }
       // what the slope can't hold moves on towards the edge, from the middle outwards
-      const { holds, slip, corner } = s.cap, half = n >> 1;
+      const { holds, max, slip, corner } = s.cap, half = n >> 1;
       for (const [side, step] of [[0, -1], [1, 1]]) {
         for (let i = side ? half : half - 1; i >= 0 && i < n; i += step) {
           let over = c[i] - holds[i];
-          if (holds[i] < MAX) over = Math.max(over, c[i] * 0.004); // and a little creeps down anyway
-          else if (over > 0) { c[i] = MAX; continue; }
+          if (holds[i] < max) over = Math.max(over, c[i] * 0.004); // and a little creeps down anyway
+          else if (over > 0) { c[i] = max; continue; }
           if (over <= 0) continue;
           c[i] -= over;
           const to = i + step;
@@ -151,16 +160,10 @@
       }
     }
 
-    function frame(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now; t += dt;
-      if (Math.random() < 0.005) windGoal = (Math.random() - 0.5) * 30;
+    function fall(dt) {
+      t += dt;
+      if (Math.random() < dt * 0.3) windGoal = (Math.random() - 0.5) * 30;
       wind += (windGoal - wind) * dt * 0.5;
-      ctx.clearRect(0, 0, w, h);
-      const set = document.documentElement.dataset.theme;
-      const dark = set ? set === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      // falling: white on dark, a cold blue-grey on light, where white would vanish
-      ctx.fillStyle = dark ? '#fff' : '#b7c7d8';
       for (const f of flakes) {
         const py = f.y;
         f.y += f.vy * dt;
@@ -176,6 +179,29 @@
           }
         }
         if (f.y > h + 10 || f.x < -20 || f.x > w + 20) Object.assign(f, flake(false), { x: Math.random() * w });
+      }
+    }
+    // nothing is drawn in a hidden tab: let the snow of that time fall at once
+    function catchUp(seconds) {
+      measure();
+      for (let left = Math.min(AWAY, seconds); left > 0; left -= 0.1) {
+        fall(0.1);
+        for (const s of surfaces) settle(s);
+      }
+      clumps = [];
+    }
+
+    function frame(now) {
+      const away = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, away);
+      last = now;
+      if (away > 1) catchUp(away);
+      fall(dt);
+      ctx.clearRect(0, 0, w, h);
+      const set = document.documentElement.dataset.theme;
+      const dark = set ? set === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      // falling: white on dark, a cold blue-grey on light, where white would vanish
+      ctx.fillStyle = dark ? '#fff' : '#b7c7d8';
+      for (const f of flakes) {
         ctx.globalAlpha = f.a;
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, 6.283);
@@ -251,7 +277,7 @@
     const onEnd = (e) => { if (e.type !== 'pointerup' || e.pointerType === 'touch') { held = null; mouse = null; } };
     const onVis = () => {
       cancelAnimationFrame(raf);
-      if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (!document.hidden) raf = requestAnimationFrame(frame);
     };
     resize();
     const measuring = setInterval(measure, 400);
