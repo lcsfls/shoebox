@@ -193,7 +193,7 @@
             {#if doc.summary}<p class="summary">{doc.summary}</p>{/if}
             {#if doc.due || doc.action}
               <div class="todo" class:done={doc.done_at} class:late={!doc.done_at && overdue(doc.due)}>
-                <span><strong>{doc.action || 'To do'}</strong>{#if doc.due} · {formatDate(doc.due)}{#if !doc.done_at} ({dueLabel(doc.due)}){/if}{/if}</span>
+                <span><strong>{doc.action || 'To do'}</strong>{#if doc.due}{' · '}{formatDate(doc.due)}{#if !doc.done_at} ({dueLabel(doc.due)}){/if}{/if}</span>
                 {#if mayEdit}<button class="btn small" onclick={() => setDone(!doc.done_at)}>{doc.done_at ? 'Not done yet' : 'Mark done'}</button>{/if}
               </div>
             {/if}

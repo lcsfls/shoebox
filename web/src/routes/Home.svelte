@@ -4,7 +4,7 @@
   import { uploadFiles, uploading } from '../lib/uploads.js';
   import { dragging } from '../lib/drop.js';
   import { toast, counts, canAdd, intakeLibrary, libraries, askOn, user } from '../lib/stores.js';
-  import { edition, greeting } from '../lib/season.js';
+  import { edition, greeting, now } from '../lib/season.js';
   import LibrarySwitch from '../components/LibrarySwitch.svelte';
   import { fly } from 'svelte/transition';
   import { motion } from '../lib/motion.js';
@@ -65,8 +65,18 @@
           <ellipse cx="20" cy="21" rx="10" ry="14" fill="#ee7d1c" />
           <g class="glow"><path d="M9 19 l4 -6 l4 6z M23 19 l4 -6 l4 6z M8 24 l4 2 l3 -2 l5 3 l5 -3 l3 2 l4 -2 q-3 8 -12 8 t-12 -8z" /></g>
         </svg>
+      {:else if $edition === 'easter'}
+        <svg class="mark" viewBox="0 0 28 36" aria-hidden="true">
+          <path d="M14 35 C2 35 1 19 7 9 C10 3 18 3 21 9 C27 19 26 35 14 35z" fill="#e86a8a" />
+          <path d="M4.5 17 l3 -3 3.2 3 3.3 -3 3.3 3 3.2 -3 3 3" stroke="#fff3cf" stroke-width="2.2" fill="none" /><path d="M3.5 25 h21" stroke="#8fd0e6" stroke-width="3" />
+        </svg>
+      {:else if $edition === 'summer'}
+        <svg class="mark sun" viewBox="0 0 40 40" aria-hidden="true">
+          <g stroke="#f2a91c" stroke-width="3" stroke-linecap="round">{#each Array(8) as _, i}<path d="M20 6 V2.5" transform="rotate({i * 45} 20 20)" />{/each}</g>
+          <circle cx="20" cy="20" r="9.5" fill="#f9c531" />
+        </svg>
       {:else}<span class="star" aria-hidden="true">✻</span>{/if}
-      {greeting($edition)}, {$user?.name?.split(' ')[0]}
+      {greeting($edition, $now)}, {$user?.name?.split(' ')[0]}
     </h1>
   {/if}
   <form class="search snowcap" role="search" onsubmit={search}>
@@ -165,10 +175,13 @@
   .greeting { display: flex; align-items: center; justify-content: center; gap: 0.5em; margin: 0.6rem 0 1.4rem; font-family: var(--serif, Georgia, serif); font-weight: 500; font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: -0.01em; }
   .greeting .star { color: var(--accent); font-size: 0.8em; animation: twinkle 3.2s ease-in-out infinite; }
   .greeting .pumpkin { width: 1.15em; flex: none; }
+  .greeting .mark { height: 1.1em; flex: none; }
+  .greeting .sun { animation: turn 40s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
   .greeting .glow { fill: #ffd65c; animation: candle 2.7s linear infinite; }
   @keyframes candle { 0%, 100% { fill: #ffd65c; } 18% { fill: #ffc02e; } 27% { fill: #ffe38a; } 52% { fill: #ffb21f; } 61% { fill: #ffdc70; } 83% { fill: #ffc640; } }
   @keyframes twinkle { 0%, 100% { opacity: 0.55; transform: rotate(0); } 50% { opacity: 1; transform: rotate(30deg); } }
-  @media (prefers-reduced-motion: reduce) { .greeting .star, .greeting .glow { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .greeting .star, .greeting .glow, .greeting .sun { animation: none; } }
   .libtop { margin-bottom: 12px; }
   .todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .todo li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }

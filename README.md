@@ -6,6 +6,8 @@ No Redis, no Celery, no PostgreSQL: one Go binary with a SQLite index, Tesseract
 
 <p><img src="docs/phone.png" alt="Shoebox on a phone: home, straightening a photographed letter, search results, a document"></p>
 
+<p><img src="docs/home.png" alt="The start page on the desktop: search, scan and upload, deadlines, documents to review, recently filed"></p>
+
 <p><img src="docs/review.png" alt="Review on the desktop: the recognized date, amount and sender, ready to file"></p>
 
 <details>
@@ -14,6 +16,18 @@ No Redis, no Celery, no PostgreSQL: one Go binary with a SQLite index, Tesseract
 <p><img src="docs/archive-dark.png" alt="The archive in dark mode, with folders, tags and senders"></p>
 <p><img src="docs/storage.png" alt="Storage settings: the archive folder, the folder watcher and how to mount a NAS share"></p>
 </details>
+
+<details>
+<summary>Through the year: the seasonal editions</summary>
+
+<p><img src="docs/season-winter.png" alt="Winter: snow on the cards and a snowball"></p>
+<p><img src="docs/season-newyear.png" alt="New Year: fireworks over the snow"></p>
+<p><img src="docs/season-easter.png" alt="Easter: a bunny, eggs and a chick on the cards"></p>
+<p><img src="docs/season-summer.png" alt="Start of summer: a meadow with butterflies on the cards"></p>
+<p><img src="docs/season-halloween.png" alt="Halloween: cobwebs, a spider and bats"></p>
+</details>
+
+The letters in the pictures are made up; `e2e/screenshots.mjs` makes them all again.
 
 ## What it does
 
@@ -38,8 +52,14 @@ No Redis, no Celery, no PostgreSQL: one Go binary with a SQLite index, Tesseract
 - **Deadlines and to-dos.** A deadline and what to do by then (set by hand, or found by the AI model) show on the start page under *To do*, the overdue ones first, until they are marked done.
 - **A .md next to every PDF**, if you like: title, sender, tags, keywords, summary and deadline in a Markdown file with the same name, readable without Shoebox (any file manager, Obsidian); it moves along with the PDF.
 - **Statistics for your own server.** `/api/metrics` in Prometheus/OpenMetrics text, JSON or InfluxDB line protocol (Prometheus, Grafana, VictoriaMetrics, Home Assistant, Uptime Kuma, Telegraf …), or Shoebox sends them every few minutes to a webhook, an InfluxDB or a Pushgateway. The private Homes only show up as their sum.
-- **A Halloween edition**, from 15 October to 1 November: pumpkin colours, cobwebs that grow in the corners of the cards until the pointer sweeps them away, a shy spider, a few bats, and the companion in a witch's hat. Switched like the winter edition.
-- **A winter edition**, from 1 December to 6 January or whenever you like: snow that slowly settles on the cards while the page stays open (push the pointer along a snowy edge from left to right and it rolls into a snowball), a holiday greeting, and a small shoebox in a woolly hat that hops when documents have been read. *Settings → General* switches it, the snow and the companion on or off, per browser; with reduced motion set there is no falling snow.
+- **Dressed for the season.** For a few days a year something happens on the page, with a greeting and a small shoebox in the corner that wears the right hat and hops when documents have been read:
+  - *New Year* (31 December and 1 January): fireworks, also wherever you click on an empty spot.
+  - *Easter* (Palm Sunday to Easter Monday): a bunny that leaves eggs on the cards; touched, they hatch.
+  - *Start of summer* (20 June to 4 July): a meadow that slowly grows on the cards, with butterflies, or fireflies in the dark theme.
+  - *Halloween* (15 October to 1 November): cobwebs to sweep away, a shy spider, a few bats.
+  - *Winter* (1 December to 6 January): snow that settles on the cards and rolls into snowballs in front of the pointer.
+
+  *Settings → General* switches each one, its effects and the companion, per browser: automatic, always on or off. With reduced motion set, nothing moves.
 - **Database backups** into the archive folder (the NAS) on a button press or every day.
 - Tag colors, statistics for the curious, light and dark, phone and desktop (1080p and up).
 

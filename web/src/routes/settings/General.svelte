@@ -1,5 +1,5 @@
 <script>
-  import { season, setMode } from '../../lib/season.js';
+  import { season, setMode, editions } from '../../lib/season.js';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
   import { toast, user, can } from '../../lib/stores.js';
@@ -23,13 +23,6 @@
     await api.post('/api/logout').catch(() => {});
     user.set(null);
   }
-
-  const editions = [
-    { key: 'halloween', name: 'Halloween', when: '15 October to 1 November', effect: 'spooks', effectName: 'Bats, cobwebs and a spider',
-      about: 'Pumpkin colours, cobwebs that grow in the corners of the cards until the pointer sweeps them away, a shy spider and a few bats.' },
-    { key: 'mode', name: 'Winter', when: '1 December to 6 January', effect: 'snow', effectName: 'Snow',
-      about: 'Snow that settles on the cards while the page stays open. Push the pointer along a snowy edge from left to right and it rolls into a snowball.' },
-  ];
 </script>
 
 {#if s}
@@ -75,19 +68,21 @@
 
 <div class="card sec seasons">
   <h2>Seasonal editions</h2>
-  {#each editions as e (e.key)}
-    <h3>{e.name}</h3>
-    <p class="muted">{e.about}</p>
-    <div class="choices" role="radiogroup" aria-label="{e.name} edition">
-      {#each [['auto', 'Automatic', e.when], ['on', 'Always on', ''], ['off', 'Off', '']] as [v, label, hint]}
-        <label class="check"><input type="radio" name="season-{e.key}" value={v} checked={$season[e.key] === v} onchange={() => season.update((s) => setMode(s, e.key, v))} /><span>{label}{#if hint}<span class="muted small">{' · '}{hint}</span>{/if}</span></label>
-      {/each}
+  <p class="muted">For a few days a year Shoebox dresses up. Set one to <em>Always on</em> to see it now.</p>
+  {#each editions as e (e.id)}
+    <div class="edition">
+      <div class="grow">
+        <h3>{e.name}<span class="muted small">{' · '}{e.when}</span></h3>
+        <p class="muted small">{e.about}</p>
+        <label class="check small"><input type="checkbox" bind:checked={$season[e.effect]} disabled={$season[e.key] === 'off'} /> {e.effectName}</label>
+      </div>
+      <select aria-label="{e.name} edition" value={$season[e.key]} onchange={(ev) => season.update((s) => setMode(s, e.key, ev.currentTarget.value))}>
+        <option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option>
+      </select>
     </div>
-    <label class="check"><input type="checkbox" bind:checked={$season[e.effect]} disabled={$season[e.key] === 'off'} /> {e.effectName}</label>
   {/each}
-  <h3>Companion</h3>
-  <label class="check"><input type="checkbox" bind:checked={$season.companion} disabled={$season.mode === 'off' && $season.halloween === 'off'} /> A small shoebox in the corner, with a hat for the season</label>
-  <p class="hint">Stored in this browser only. Only one edition can be always on. With reduced motion set on the device there is no snow, and no bats, webs or spider.</p>
+  <label class="check"><input type="checkbox" bind:checked={$season.companion} disabled={editions.every((e) => $season[e.key] === 'off')} /> The companion: a small shoebox in the corner, with a hat for the season</label>
+  <p class="hint">Stored in this browser only. Only one edition can be always on. With reduced motion set on the device nothing falls, flies or grows.</p>
 </div>
 
 <div class="card sec">
@@ -100,9 +95,13 @@
 </div>
 
 <style>
-  .seasons h3 { margin: 1.2rem 0 0.3rem; font-size: 1rem; }
-  .seasons .choices { display: flex; flex-direction: column; gap: 8px; margin: 0.6rem 0 0.9rem; }
-  .seasons > .check { margin-top: 8px; }
+  .edition { display: flex; align-items: flex-start; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .edition h3 { margin: 0; font-size: 1rem; }
+  .edition h3 span { font-weight: 400; }
+  .edition p { margin: 4px 0 8px; }
+  .edition select { width: auto; flex: none; }
+  .seasons > .check { padding-top: 14px; border-top: 1px solid var(--line); }
+  @media (max-width: 560px) { .edition { flex-direction: column; gap: 10px; } .edition select { width: 100%; } }
   .two { display: grid; gap: 12px; }
   @media (min-width: 640px) { .two { grid-template-columns: 1fr 1fr; } }
   .statslink { flex-direction: row !important; align-items: center; text-decoration: none; color: var(--ink); }

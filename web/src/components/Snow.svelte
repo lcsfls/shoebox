@@ -5,6 +5,7 @@
   // snowball, which stays where it was left. One canvas above everything,
   // which takes no clicks; it rests while the tab is hidden.
   import { onMount } from 'svelte';
+  import { cornerOf, drop } from '../lib/stage.js';
 
   const COL = 3; // width of one column of settled snow, px
   const MAX = 11; // the deepest snow on an edge, px
@@ -20,10 +21,11 @@
     const dpr = Math.min(devicePixelRatio || 1, 2);
     let w = 0, h = 0;
     let flakes = [];
-    const caps = new WeakMap(); // element → { cols: Float32Array, balls: [{ x, v, mass, turn }] }
+    const caps = new WeakMap(); // element → { cols, ground, holds, corner, slip, balls: [{ x, v, mass, turn }] }
     let surfaces = []; // { el, top, left, right }
     let wind = 0, windGoal = 0, t = 0, raf = 0, last = performance.now();
     let mouse = null;
+    let clumps = []; // snow that slid off a corner, falling
 
     function resize() {
       w = innerWidth; h = innerHeight;
@@ -48,7 +50,14 @@
         let cap = caps.get(el);
         const n = Math.ceil(r.width / COL);
         if (!cap || cap.cols.length !== n) {
-          cap = { cols: new Float32Array(n), balls: [] };
+          // the ground falls away at the rounded corners, and the steeper it is, the less snow it holds
+          const corner = Math.min(cornerOf(el), r.width / 2, r.height / 2);
+          const ground = Float32Array.from({ length: n }, (_, i) => drop(Math.min(r.width, (i + 0.5) * COL), r.width, corner));
+          const holds = ground.map((g, i) => {
+            const steep = Math.abs((ground[i + 1] ?? corner) - (ground[i - 1] ?? corner)) / (2 * COL);
+            return MAX * Math.max(0, 1 - steep / 1.3) ** 0.8;
+          });
+          cap = { cols: new Float32Array(n), balls: [], ground, holds, corner, slip: [0, 0] };
           caps.set(el, cap);
         }
         out.push({ el, cap, top: r.top, left: r.left, right: r.right });
@@ -56,14 +65,15 @@
       }
       surfaces = out;
     }
+    const groundAt = (s, x) => s.cap.ground[Math.max(0, Math.min(s.cap.ground.length - 1, Math.floor(x / COL)))];
     function land(s, x) {
       const c = Math.floor((x - s.left) / COL);
       for (let k = -3; k <= 3; k++) {
         const i = c + k;
-        if (i >= 0 && i < s.cap.cols.length) s.cap.cols[i] = Math.min(MAX, s.cap.cols[i] + FALL * (1 - Math.abs(k) / 4));
+        if (i >= 0 && i < s.cap.cols.length) s.cap.cols[i] += FALL * (1 - Math.abs(k) / 4);
       }
     }
-    // snow slides down into soft mounds; thin at the corners
+    // snow slides down into soft mounds; at the corners it slips over the edge
     function settle(s) {
       const c = s.cap.cols, n = c.length;
       let prev = c[0];
@@ -72,8 +82,24 @@
         c[i] = cur * 0.5 + (prev + c[i + 1]) * 0.25;
         prev = cur;
       }
-      const edge = Math.min(6, n >> 2);
-      for (let i = 0; i < edge; i++) { const f = (i + 1) / (edge + 1); c[i] = Math.min(c[i], MAX * f); c[n - 1 - i] = Math.min(c[n - 1 - i], MAX * f); }
+      // what the slope can't hold moves on towards the edge, from the middle outwards
+      const { holds, slip, corner } = s.cap, half = n >> 1;
+      for (const [side, step] of [[0, -1], [1, 1]]) {
+        for (let i = side ? half : half - 1; i >= 0 && i < n; i += step) {
+          let over = c[i] - holds[i];
+          if (holds[i] < MAX) over = Math.max(over, c[i] * 0.004); // and a little creeps down anyway
+          else if (over > 0) { c[i] = MAX; continue; }
+          if (over <= 0) continue;
+          c[i] -= over;
+          const to = i + step;
+          if (to >= 0 && to < n && holds[to] > 0) c[to] += over; else slip[side] += over;
+        }
+        if (slip[side] < 5) continue;
+        // enough has gathered: it comes off in one piece
+        const r = Math.min(4, 1.2 + Math.sqrt(slip[side]) * 0.5), out = side ? 1 : -1;
+        clumps.push({ x: (side ? s.right : s.left) + out * r * 0.4, y: s.top + corner * 0.6, vx: out * (6 + Math.random() * 8), vy: 10, r, life: 1.2 });
+        slip[side] = 0;
+      }
     }
     // Pushing along a snowy edge from left to right starts a snowball. From
     // then on the ball is held: it rolls after the pointer, which may stray
@@ -106,8 +132,9 @@
         else b.v = Math.abs(b.v) < 3 ? 0 : Math.max(-420, Math.min(420, b.v)) * Math.exp(-4 * dt);
         if (!b.v) continue;
         const r = ballR(b), from = b.x;
-        b.x = Math.max(r, Math.min(width - r, from + b.v * dt));
-        if (b.x === r || b.x === width - r) b.v = 0;
+        const end = Math.max(r, s.cap.corner * 0.6); // it stops before the corner gets steep
+        b.x = Math.max(end, Math.min(width - end, from + b.v * dt));
+        if (b.x === end || b.x === width - end) b.v = 0;
         b.turn += (b.x - from) / r;
         // it takes up the snow it rolls over, and only that
         const c = s.cap.cols, lo = Math.max(0, Math.floor(Math.min(from, b.x) / COL)), hi = Math.min(c.length - 1, Math.floor(Math.max(from, b.x) / COL));
@@ -139,7 +166,9 @@
         f.y += f.vy * dt;
         f.x += (Math.sin(t * 1.3 + f.phase) * 12 + wind) * dt;
         for (const s of surfaces) {
-          if (py < s.top && f.y >= s.top && f.x >= s.left && f.x <= s.right) {
+          if (f.x < s.left || f.x > s.right) continue;
+          const y = s.top + groundAt(s, f.x - s.left);
+          if (py < y && f.y >= y) {
             land(s, f.x);
             Object.assign(f, flake(false));
             break;
@@ -160,13 +189,17 @@
         const c = s.cap.cols;
         if (Math.random() < 0.35) settle(s);
         ctx.beginPath();
-        ctx.moveTo(s.left, s.top);
+        ctx.moveTo(s.left, s.top + s.cap.corner);
         let any = false;
         for (let i = 0; i < c.length; i++) {
           if (c[i] > 0.15) any = true;
-          ctx.lineTo(s.left + i * COL + COL / 2, s.top - c[i]);
+          ctx.lineTo(Math.min(s.right, s.left + i * COL + COL / 2), s.top + s.cap.ground[i] - c[i]);
         }
-        ctx.lineTo(s.right, s.top);
+        // back along the card's own outline
+        ctx.lineTo(s.right, s.top + s.cap.corner);
+        ctx.arcTo(s.right, s.top, s.right - s.cap.corner, s.top, s.cap.corner);
+        ctx.lineTo(s.left + s.cap.corner, s.top);
+        ctx.arcTo(s.left, s.top, s.left, s.top + s.cap.corner, s.cap.corner);
         ctx.closePath();
         if (any) {
           ctx.fillStyle = dark ? '#eef3f8' : '#fbfdff';
@@ -175,7 +208,7 @@
         }
         rollBalls(s, dt);
         for (const b of s.cap.balls) {
-          const r = ballR(b), x = s.left + b.x, y = s.top - r;
+          const r = ballR(b), x = s.left + b.x, y = s.top + groundAt(s, b.x) - r;
           const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.2, x, y, r);
           g.addColorStop(0, '#fff');
           g.addColorStop(1, dark ? '#cfd9e3' : '#dfe6ee');
@@ -196,6 +229,14 @@
           ctx.restore();
         }
       }
+      ctx.fillStyle = dark ? '#eef3f8' : '#fbfdff';
+      clumps = clumps.filter((k) => (k.life -= dt * 0.9) > 0 && k.y < h + 10);
+      for (const k of clumps) {
+        k.vy += 260 * dt; k.x += k.vx * dt; k.y += k.vy * dt;
+        ctx.globalAlpha = Math.min(1, k.life * 2);
+        ctx.beginPath(); ctx.ellipse(k.x, k.y, k.r, k.r * 0.8, 0, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       ctx.shadowColor = 'transparent';
       raf = requestAnimationFrame(frame);
     }

@@ -44,10 +44,19 @@
   --danger: #E58A7C; --ok: #9CC48F; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
 }
-/* the Halloween edition: pumpkin instead of leather */
+/* the seasonal editions: their own accent; winter keeps the leather */
+:root[data-season="newyear"] { --accent: #7A5B00; --accent-hover: #5E4600; --chip: #F5E9C4; --chip-ink: #4A3700; }
+:root[data-season="newyear"][data-theme="dark"] { --accent: #F2C84B; --accent-hover: #F8D876; --chip: #3F3312; --chip-ink: #F8E3A0; }
+:root[data-season="easter"] { --accent: #4B7320; --accent-hover: #3A5A18; --chip: #E6EFD3; --chip-ink: #2F4A12; }
+:root[data-season="easter"][data-theme="dark"] { --accent: #A9D36B; --accent-hover: #BFE087; --chip: #2F3D1C; --chip-ink: #D5EBB3; }
+:root[data-season="summer"] { --accent: #0B6A85; --accent-hover: #085268; --chip: #D5EBF1; --chip-ink: #07495C; }
+:root[data-season="summer"][data-theme="dark"] { --accent: #6CC7E3; --accent-hover: #8FD6EC; --chip: #173842; --chip-ink: #BFE8F5; }
 :root[data-season="halloween"] { --accent: #B0480C; --accent-hover: #8F3907; --chip: #F6DEC6; --chip-ink: #6B2C06; }
 :root[data-season="halloween"][data-theme="dark"] { --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
 @media (prefers-color-scheme: dark) {
+  :root[data-season="newyear"]:not([data-theme="light"]) { --accent: #F2C84B; --accent-hover: #F8D876; --chip: #3F3312; --chip-ink: #F8E3A0; }
+  :root[data-season="easter"]:not([data-theme="light"]) { --accent: #A9D36B; --accent-hover: #BFE087; --chip: #2F3D1C; --chip-ink: #D5EBB3; }
+  :root[data-season="summer"]:not([data-theme="light"]) { --accent: #6CC7E3; --accent-hover: #8FD6EC; --chip: #173842; --chip-ink: #BFE8F5; }
   :root[data-season="halloween"]:not([data-theme="light"]) { --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
 }
 

@@ -546,16 +546,18 @@ try {
   await d.goto(B + '/settings/general');
   // the seasonal editions: one always on at a time, and off again
   {
-    const mode = (n, l) => d.getByRole('radiogroup', { name: `${n} edition` }).getByLabel(l);
-    await mode('Winter', 'Always on').check();
-    await d.locator('canvas.snow').waitFor();
-    await mode('Halloween', 'Always on').check();
-    await d.locator('canvas.spooks').waitFor();
-    if (await d.locator('canvas.snow').count()) problems.push('seasons: snow at Halloween');
-    if (!(await mode('Winter', 'Automatic').isChecked())) problems.push('seasons: two editions always on');
-    await mode('Halloween', 'Off').check();
-    await d.locator('canvas.spooks').waitFor({ state: 'detached' });
-    await mode('Halloween', 'Automatic').check();
+    const mode = (n) => d.getByLabel(`${n} edition`);
+    let before = null;
+    for (const [n, effect] of [['Winter', 'snow'], ['Halloween', 'spooks'], ['Easter', 'eggs'], ['Start of summer', 'meadow'], ['New Year', 'fireworks']]) {
+      await mode(n).selectOption('on');
+      await d.locator(`canvas.${effect}`).waitFor();
+      if (before && (await mode(before).inputValue()) !== 'auto') problems.push(`seasons: ${before} and ${n} both always on`);
+      before = n;
+    }
+    if (await d.locator('canvas.spooks').count()) problems.push('seasons: bats at New Year');
+    await mode('New Year').selectOption('off');
+    await d.locator('canvas.fireworks').waitFor({ state: 'detached' });
+    await mode('New Year').selectOption('auto');
     log('seasons ok');
   }
   await d.getByText('A .md file next to every filed PDF').click();

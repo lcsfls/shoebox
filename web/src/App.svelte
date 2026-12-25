@@ -11,7 +11,10 @@
   import Snow from './components/Snow.svelte';
   import Companion from './components/Companion.svelte';
   import Spooks from './components/Spooks.svelte';
-  import { edition, snowing, spooking, companionOn } from './lib/season.js';
+  import Fireworks from './components/Fireworks.svelte';
+  import Eggs from './components/Eggs.svelte';
+  import Meadow from './components/Meadow.svelte';
+  import { edition, effects, companionOn } from './lib/season.js';
   import Login from './routes/Login.svelte';
   import Home from './routes/Home.svelte';
   import Scan from './routes/Scan.svelte';
@@ -28,7 +31,8 @@
   let updateTo = $state(''); // a newer release, shown to admins
   let version = $state('');
   let theme = $state(readTheme());
-  // Halloween brings its own accent colour (app.css)
+  const effectFor = { snow: Snow, spooks: Spooks, fireworks: Fireworks, eggs: Eggs, meadow: Meadow };
+  // most editions bring their own accent colour (app.css)
   $effect(() => {
     if ($edition) document.documentElement.dataset.season = $edition;
     else delete document.documentElement.dataset.season;
@@ -180,8 +184,9 @@
     </main>
 
     {#if !fullscreen}<DropZone /><MoveTray />{/if}
-    {#if !fullscreen && $snowing}<Snow />{/if}
-    {#if !fullscreen && $spooking}<Spooks />{/if}
+    {#if !fullscreen && $effects}
+      {#each $effects.split(' ') as name (name)}{@const Effect = effectFor[name]}<Effect />{/each}
+    {/if}
     {#if !fullscreen && $companionOn}<Companion />{/if}
     {#if !fullscreen}
       <nav class="tabbar" aria-label="Main">
