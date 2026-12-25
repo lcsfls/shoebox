@@ -544,6 +544,20 @@ try {
 
   // a deadline: shows under "To do" on the start page until it is done; with .md files on, one lies next to the PDF
   await d.goto(B + '/settings/general');
+  // the seasonal editions: one always on at a time, and off again
+  {
+    const mode = (n, l) => d.getByRole('radiogroup', { name: `${n} edition` }).getByLabel(l);
+    await mode('Winter', 'Always on').check();
+    await d.locator('canvas.snow').waitFor();
+    await mode('Halloween', 'Always on').check();
+    await d.locator('canvas.spooks').waitFor();
+    if (await d.locator('canvas.snow').count()) problems.push('seasons: snow at Halloween');
+    if (!(await mode('Winter', 'Automatic').isChecked())) problems.push('seasons: two editions always on');
+    await mode('Halloween', 'Off').check();
+    await d.locator('canvas.spooks').waitFor({ state: 'detached' });
+    await mode('Halloween', 'Automatic').check();
+    log('seasons ok');
+  }
   await d.getByText('A .md file next to every filed PDF').click();
   await d.getByRole('button', { name: 'Save', exact: true }).first().click();
   await d.getByText('Saved').first().waitFor();

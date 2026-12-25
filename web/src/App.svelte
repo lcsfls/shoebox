@@ -10,7 +10,8 @@
   import Icon from './components/Icon.svelte';
   import Snow from './components/Snow.svelte';
   import Companion from './components/Companion.svelte';
-  import { snowing, companionOn } from './lib/season.js';
+  import Spooks from './components/Spooks.svelte';
+  import { edition, snowing, spooking, companionOn } from './lib/season.js';
   import Login from './routes/Login.svelte';
   import Home from './routes/Home.svelte';
   import Scan from './routes/Scan.svelte';
@@ -27,6 +28,11 @@
   let updateTo = $state(''); // a newer release, shown to admins
   let version = $state('');
   let theme = $state(readTheme());
+  // Halloween brings its own accent colour (app.css)
+  $effect(() => {
+    if ($edition) document.documentElement.dataset.season = $edition;
+    else delete document.documentElement.dataset.season;
+  });
 
   function readTheme() {
     try { return localStorage.getItem('sb-theme') || 'system'; } catch { return 'system'; }
@@ -175,6 +181,7 @@
 
     {#if !fullscreen}<DropZone /><MoveTray />{/if}
     {#if !fullscreen && $snowing}<Snow />{/if}
+    {#if !fullscreen && $spooking}<Spooks />{/if}
     {#if !fullscreen && $companionOn}<Companion />{/if}
     {#if !fullscreen}
       <nav class="tabbar" aria-label="Main">

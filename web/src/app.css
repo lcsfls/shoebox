@@ -44,6 +44,12 @@
   --danger: #E58A7C; --ok: #9CC48F; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
 }
+/* the Halloween edition: pumpkin instead of leather */
+:root[data-season="halloween"] { --accent: #B0480C; --accent-hover: #8F3907; --chip: #F6DEC6; --chip-ink: #6B2C06; }
+:root[data-season="halloween"][data-theme="dark"] { --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
+@media (prefers-color-scheme: dark) {
+  :root[data-season="halloween"]:not([data-theme="light"]) { --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
+}
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }

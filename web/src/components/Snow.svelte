@@ -20,7 +20,7 @@
     const dpr = Math.min(devicePixelRatio || 1, 2);
     let w = 0, h = 0;
     let flakes = [];
-    const caps = new WeakMap(); // element → { cols: Float32Array, ball: { x, mass } | null }
+    const caps = new WeakMap(); // element → { cols: Float32Array, balls: [{ x, v, mass, turn }] }
     let surfaces = []; // { el, top, left, right }
     let wind = 0, windGoal = 0, t = 0, raf = 0, last = performance.now();
     let mouse = null;
@@ -48,7 +48,7 @@
         let cap = caps.get(el);
         const n = Math.ceil(r.width / COL);
         if (!cap || cap.cols.length !== n) {
-          cap = { cols: new Float32Array(n), ball: null };
+          cap = { cols: new Float32Array(n), balls: [] };
           caps.set(el, cap);
         }
         out.push({ el, cap, top: r.top, left: r.left, right: r.right });
@@ -75,23 +75,54 @@
       const edge = Math.min(6, n >> 2);
       for (let i = 0; i < edge; i++) { const f = (i + 1) / (edge + 1); c[i] = Math.min(c[i], MAX * f); c[n - 1 - i] = Math.min(c[n - 1 - i], MAX * f); }
     }
-    // pushing along a snowy edge from left to right rolls a snowball
-    function roll(x, y, dx) {
-      if (dx <= 0) return;
+    // Pushing along a snowy edge from left to right starts a snowball. From
+    // then on the ball is held: it rolls after the pointer, which may stray
+    // well above or below the edge. Let go, it rolls on a little and stays.
+    const ballR = (b) => Math.min(20, 3 + Math.sqrt(b.mass) * 0.9);
+    let held = null; // { cap, ball }
+    function push(x, y, dx, dy) {
+      if (held) {
+        const s = surfaces.find((s) => s.cap === held.cap);
+        if (s && y > s.top - 90 && y < s.top + 60 && x > s.left - 60 && x < s.right + 60) return;
+        held = null;
+      }
+      if (Math.abs(dx) <= Math.abs(dy)) return; // only passing through
       for (const s of surfaces) {
-        if (x < s.left || x > s.right || y < s.top - 30 || y > s.top + 8) continue;
-        const from = Math.max(0, Math.floor((x - dx - s.left) / COL)), to = Math.min(s.cap.cols.length - 1, Math.floor((x - s.left) / COL));
-        let got = 0;
-        for (let i = from; i <= to; i++) { got += s.cap.cols[i]; s.cap.cols[i] = 0; }
-        if (got > 0 || s.cap.ball) {
-          const ball = s.cap.ball || { x, mass: 0 };
-          ball.mass += got;
-          ball.x = Math.max(ballR(ball), Math.min(x - s.left, s.right - s.left - ballR(ball)));
-          s.cap.ball = ball;
+        if (x < s.left || x > s.right || y < s.top - 45 || y > s.top + 12) continue;
+        const at = x - s.left, balls = s.cap.balls;
+        // a ball the pointer touched or swept across on its way here
+        let ball = balls.find((b) => at + ballR(b) + 8 > b.x && at - dx - ballR(b) - 8 < b.x || Math.abs(b.x - at) < ballR(b) + 8);
+        if (!ball && dx > 0 && balls.length < 6 && s.cap.cols[Math.min(s.cap.cols.length - 1, Math.floor(at / COL))] > 0.3) {
+          ball = { x: at, v: 0, mass: 0, turn: 0 };
+          balls.push(ball);
         }
+        if (ball) { held = { cap: s.cap, ball }; return; }
       }
     }
-    const ballR = (b) => Math.min(20, 3 + Math.sqrt(b.mass) * 0.9);
+    function rollBalls(s, dt) {
+      const balls = s.cap.balls, width = s.right - s.left;
+      for (const b of balls) {
+        if (held?.ball === b) b.v += (Math.max(-1100, Math.min(1100, (mouse.x - s.left - b.x) * 11)) - b.v) * Math.min(1, dt * 14);
+        else b.v = Math.abs(b.v) < 3 ? 0 : Math.max(-420, Math.min(420, b.v)) * Math.exp(-4 * dt);
+        if (!b.v) continue;
+        const r = ballR(b), from = b.x;
+        b.x = Math.max(r, Math.min(width - r, from + b.v * dt));
+        if (b.x === r || b.x === width - r) b.v = 0;
+        b.turn += (b.x - from) / r;
+        // it takes up the snow it rolls over, and only that
+        const c = s.cap.cols, lo = Math.max(0, Math.floor(Math.min(from, b.x) / COL)), hi = Math.min(c.length - 1, Math.floor(Math.max(from, b.x) / COL));
+        for (let i = lo; i <= hi; i++) { b.mass += c[i]; c[i] = 0; }
+      }
+      // two that meet become one
+      for (let i = balls.length - 1; i > 0; i--) for (let k = 0; k < i; k++) {
+        const a = balls[k], b = balls[i];
+        if (Math.abs(a.x - b.x) > (ballR(a) + ballR(b)) * 0.7) continue;
+        const [keep, gone] = held?.ball === b || (held?.ball !== a && b.mass > a.mass) ? [b, a] : [a, b];
+        keep.mass += gone.mass;
+        balls.splice(balls.indexOf(gone), 1);
+        break;
+      }
+    }
 
     function frame(now) {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -142,16 +173,27 @@
           ctx.fill();
           if (!dark) { ctx.strokeStyle = 'rgba(140,165,190,0.55)'; ctx.lineWidth = 0.8; ctx.stroke(); }
         }
-        const b = s.cap.ball;
-        if (b) {
-          const r = ballR(b), x = s.left + b.x;
-          const g = ctx.createRadialGradient(x - r * 0.35, s.top - r * 1.35, r * 0.2, x, s.top - r, r);
+        rollBalls(s, dt);
+        for (const b of s.cap.balls) {
+          const r = ballR(b), x = s.left + b.x, y = s.top - r;
+          const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.2, x, y, r);
           g.addColorStop(0, '#fff');
-          g.addColorStop(1, dark ? '#cfd9e3' : '#e3e8ee');
+          g.addColorStop(1, dark ? '#cfd9e3' : '#dfe6ee');
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(x, s.top - r, r, 0, 6.283);
+          ctx.arc(x, y, r, 0, 6.283);
           ctx.fill();
+          if (r < 7) continue;
+          // a few dents that turn with it, so it is seen to roll
+          ctx.save();
+          ctx.shadowColor = 'transparent';
+          ctx.fillStyle = 'rgba(130,155,185,0.28)';
+          for (const [a, d, size] of [[0.4, 0.62, 0.13], [2.3, 0.5, 0.17], [4.1, 0.68, 0.11], [5.3, 0.3, 0.09]]) {
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(a + b.turn) * d * r, y + Math.sin(a + b.turn) * d * r, size * r, 0, 6.283);
+            ctx.fill();
+          }
+          ctx.restore();
         }
       }
       ctx.shadowColor = 'transparent';
@@ -159,9 +201,12 @@
     }
 
     const onMove = (e) => {
-      if (mouse) roll(e.clientX, e.clientY, e.clientX - mouse.x);
+      const from = mouse;
       mouse = { x: e.clientX, y: e.clientY };
+      if (from) push(mouse.x, mouse.y, mouse.x - from.x, mouse.y - from.y);
     };
+    // a finger lifted, or the pointer out of the window: let go
+    const onEnd = (e) => { if (e.type !== 'pointerup' || e.pointerType === 'touch') { held = null; mouse = null; } };
     const onVis = () => {
       cancelAnimationFrame(raf);
       if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -171,6 +216,8 @@
     addEventListener('resize', resize);
     addEventListener('scroll', measure, { passive: true, capture: true });
     addEventListener('pointermove', onMove, { passive: true });
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, onEnd);
+    document.documentElement.addEventListener('pointerleave', onEnd);
     document.addEventListener('visibilitychange', onVis);
     raf = requestAnimationFrame(frame);
     return () => {
@@ -179,6 +226,8 @@
       removeEventListener('resize', resize);
       removeEventListener('scroll', measure, { capture: true });
       removeEventListener('pointermove', onMove);
+      for (const n of ['pointerup', 'pointercancel']) removeEventListener(n, onEnd);
+      document.documentElement.removeEventListener('pointerleave', onEnd);
       document.removeEventListener('visibilitychange', onVis);
     };
   });

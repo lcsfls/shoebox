@@ -4,7 +4,7 @@
   import { uploadFiles, uploading } from '../lib/uploads.js';
   import { dragging } from '../lib/drop.js';
   import { toast, counts, canAdd, intakeLibrary, libraries, askOn, user } from '../lib/stores.js';
-  import { winter, holidays } from '../lib/season.js';
+  import { edition, greeting } from '../lib/season.js';
   import LibrarySwitch from '../components/LibrarySwitch.svelte';
   import { fly } from 'svelte/transition';
   import { motion } from '../lib/motion.js';
@@ -56,8 +56,18 @@
 </script>
 
 <div class="page home">
-  {#if $winter}
-    <h1 class="greeting"><span class="star" aria-hidden="true">✻</span>{holidays() ? 'Happy holidays' : 'Hello'}, {$user?.name?.split(' ')[0]}</h1>
+  {#if $edition}
+    <h1 class="greeting">
+      {#if $edition === 'halloween'}
+        <svg class="pumpkin" viewBox="0 0 40 36" aria-hidden="true">
+          <path d="M19 8 q-1 -5 4 -7 l2 2 q-3 2 -2 5z" fill="#5d7a3a" />
+          <ellipse cx="11" cy="21" rx="10" ry="13" fill="#d9660f" /><ellipse cx="29" cy="21" rx="10" ry="13" fill="#d9660f" />
+          <ellipse cx="20" cy="21" rx="10" ry="14" fill="#ee7d1c" />
+          <g class="glow"><path d="M9 19 l4 -6 l4 6z M23 19 l4 -6 l4 6z M8 24 l4 2 l3 -2 l5 3 l5 -3 l3 2 l4 -2 q-3 8 -12 8 t-12 -8z" /></g>
+        </svg>
+      {:else}<span class="star" aria-hidden="true">✻</span>{/if}
+      {greeting($edition)}, {$user?.name?.split(' ')[0]}
+    </h1>
   {/if}
   <form class="search snowcap" role="search" onsubmit={search}>
     <Icon name="search" />
@@ -70,7 +80,7 @@
   <div class="actions">
     <a class="scan snowcap" href="/scan">
       <span class="scan-icon"><Icon name="scan" size={30} /></span>
-      <span class="scan-text"><strong>Scan a document</strong><span>Several pages, straightened automatically{#if $libraries.length > 1} · into {$intakeLibrary?.name}{/if}</span></span>
+      <span class="scan-text"><strong>Scan a document</strong><span>Several pages, straightened automatically{#if $libraries.length > 1}{' · '}into {$intakeLibrary?.name}{/if}</span></span>
     </a>
     <button class="btn up" class:hover={$dragging} onclick={() => fileInput.click()} disabled={$uploading > 0}>
       <Icon name="upload" />
@@ -154,8 +164,11 @@
 <style>
   .greeting { display: flex; align-items: center; justify-content: center; gap: 0.5em; margin: 0.6rem 0 1.4rem; font-family: var(--serif, Georgia, serif); font-weight: 500; font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: -0.01em; }
   .greeting .star { color: var(--accent); font-size: 0.8em; animation: twinkle 3.2s ease-in-out infinite; }
+  .greeting .pumpkin { width: 1.15em; flex: none; }
+  .greeting .glow { fill: #ffd65c; animation: candle 2.7s linear infinite; }
+  @keyframes candle { 0%, 100% { fill: #ffd65c; } 18% { fill: #ffc02e; } 27% { fill: #ffe38a; } 52% { fill: #ffb21f; } 61% { fill: #ffdc70; } 83% { fill: #ffc640; } }
   @keyframes twinkle { 0%, 100% { opacity: 0.55; transform: rotate(0); } 50% { opacity: 1; transform: rotate(30deg); } }
-  @media (prefers-reduced-motion: reduce) { .greeting .star { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .greeting .star, .greeting .glow { animation: none; } }
   .libtop { margin-bottom: 12px; }
   .todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .todo li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
