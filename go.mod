@@ -1,6 +1,6 @@
 module github.com/lcsfls/shoebox
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/go-webauthn/webauthn v0.18.2

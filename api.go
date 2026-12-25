@@ -500,7 +500,14 @@ func (a *App) handleJobs(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleJobDismiss(w http.ResponseWriter, r *http.Request) {
-	a.jobs.dismiss(pathID(r, "id"))
+	id := pathID(r, "id")
+	for _, j := range a.jobs.snapshot() {
+		if j.ID == id && a.libRole(userFrom(r), j.LibraryID) != "editor" {
+			fail(w, 404, "No such job.")
+			return
+		}
+	}
+	a.jobs.dismiss(id)
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
@@ -818,9 +825,11 @@ func (a *App) handleStorage(w http.ResponseWriter, r *http.Request) {
 	a.db.QueryRow(`SELECT count(*) FROM docs WHERE status = 'missing'`).Scan(&missing)
 	res["missing"] = missing
 	res["uid"] = os.Getuid()
+	// the libraries the account belongs to; admins see all but other people's Homes
+	u := userFrom(r)
 	var libs []map[string]any
 	for _, l := range a.allLibraries() {
-		if l.ID == 1 {
+		if l.ID == 1 || a.libRole(u, l.ID) == "" && (u.Role != "admin" || l.OwnerID != 0) {
 			continue
 		}
 		m := map[string]any{"id": l.ID, "name": l.Name, "path": l.Path, "docs": l.Docs, "fs": mountType(l.Path)}

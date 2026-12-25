@@ -87,6 +87,9 @@ func (a *App) handleSettings(w http.ResponseWriter, r *http.Request) {
 	// the export's header holds a password or token: write-only as well
 	hasHeader := s.Metrics.Header != ""
 	s.Metrics.Header = ""
+	if userFrom(r).Role != "admin" {
+		s.Metrics.URL = "" // may carry a token too
+	}
 	writeJSON(w, 200, map[string]any{"settings": s, "ai_key_set": hasKey, "metrics_header_set": hasHeader, "languages": tesseractLanguages(), "default_prompt": defaultOCRPrompt})
 }
 

@@ -19,7 +19,8 @@ jobs:
           node-version: 22
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version: stable # the newest Go, for its security fixes
+          check-latest: true
 
       - name: OCR tools
         run: |

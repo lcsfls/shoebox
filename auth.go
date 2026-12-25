@@ -592,8 +592,10 @@ func clean(s string, max int) string {
 func (a *App) clientIP(r *http.Request) string {
 	ip := r.RemoteAddr
 	if a.cfg.TrustProx {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			ip = strings.TrimSpace(strings.Split(xff, ",")[0])
+		// the last entry is the one our proxy added; what stands before it
+		// comes from the client, who could make up a new address every time
+		if xff := strings.Join(r.Header.Values("X-Forwarded-For"), ","); xff != "" {
+			ip = strings.TrimSpace(xff[strings.LastIndex(xff, ",")+1:])
 		}
 	}
 	if h, _, err := net.SplitHostPort(ip); err == nil {
@@ -618,6 +620,13 @@ func (l *limiter) allow(key string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	cut := time.Now().Add(-l.window)
+	if len(l.hits) > 1000 { // forget addresses that went quiet
+		for k, h := range l.hits {
+			if len(h) == 0 || h[len(h)-1].Before(cut) {
+				delete(l.hits, k)
+			}
+		}
+	}
 	h := l.hits[key][:0]
 	for _, t := range l.hits[key] {
 		if t.After(cut) {

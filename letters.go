@@ -284,7 +284,8 @@ func (a *App) handleLetterPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if l.Status == "final" && l.DocID > 0 {
-		if d, err := a.getDoc(l.DocID); err == nil {
+		// it may have moved to a library this account can't see, e.g. someone's Home
+		if d, err := a.getDoc(l.DocID); err == nil && a.libRole(userFrom(r), d.LibraryID) != "" {
 			if p, err := a.docFile(d); err == nil {
 				w.Header().Set("Content-Type", "application/pdf")
 				w.Header().Set("Content-Disposition", "inline; filename=\""+letterFileName(l)+"\"")
