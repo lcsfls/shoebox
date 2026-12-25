@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../../components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { api, upload } from '../../lib/api.js';
   import { toast, library } from '../../lib/stores.js';
@@ -60,6 +61,8 @@
       {#if lh.has_logo}<button class="btn ghost danger" onclick={removeLogo}><Icon name="trash" />Remove</button>{/if}
     </div>
   </div>
+{:else}
+  <Skeleton kind="form" />
 {/if}
 
 <style>

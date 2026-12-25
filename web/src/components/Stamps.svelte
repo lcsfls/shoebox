@@ -68,7 +68,7 @@
     :global(:root:not([data-theme='light'])) .st.paid { color: #F0A097; }
   }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
-  li { border-left: 3px solid #1F4F9E; padding-left: 8px; }
-  li.paid { border-left-color: #B3261E; }
+  li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #1F4F9E; }
+  li.paid::before { background: #B3261E; }
   .hash { font-size: 0.75rem; margin-left: 4px; }
 </style>

@@ -164,7 +164,7 @@ try {
     for (const [n, id] of todo.entries()) await call('PATCH', `/api/docs/${id}`, { due: new Date(+at + (8 + n * 17) * 864e5).toISOString().slice(0, 10) });
     const s = await context({ viewport: { width: 1280, height: 800 }, colorScheme }, state);
     await s.clock.setFixedTime(at);
-    await s.addInitScript(() => { localStorage.removeItem('sb-season'); localStorage.setItem('sb-snow-rate', '4'); localStorage.setItem('sb-spook-rate', '40'); localStorage.setItem('sb-season-rate', '30'); });
+    await s.addInitScript(() => { localStorage.removeItem('sb-season'); localStorage.setItem('sb-snow-rate', '14'); localStorage.setItem('sb-spook-rate', '40'); localStorage.setItem('sb-season-rate', '30'); });
     await s.goto(B + '/');
     await s.getByText('Recently filed').waitFor();
     await s.waitForTimeout(wait);

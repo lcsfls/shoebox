@@ -16,6 +16,7 @@
   --chip-ink: #5C3A1A;
   --thumb: #EDE6D8;
   --hit: #FDE7B5;
+  --marker: rgb(255 208 54 / 0.62);
   --warn: #FFF4DC;
   --warn-ink: #6B4A0B;
   --danger: #A4362A;
@@ -32,7 +33,7 @@
   :root:not([data-theme="light"]) {
     --bg: #1A1714; --card: #24201B; --field: #211D19; --line: #3A332B; --line-strong: #4C443A;
     --ink: #F2ECE1; --ink-2: #E3DACA; --muted: #ABA190; --accent: #D9A56F; --accent-hover: #E6B888; --on-accent: #1A1714;
-    --chip: #3A2E22; --chip-ink: #F1D9BC; --thumb: #2E2924; --hit: #6B4A0B; --warn: #3B2F17; --warn-ink: #F2C66D;
+    --chip: #3A2E22; --chip-ink: #F1D9BC; --thumb: #2E2924; --hit: #6B4A0B; --marker: rgb(242 194 62 / 0.36); --warn: #3B2F17; --warn-ink: #F2C66D;
     --danger: #E58A7C; --ok: #9CC48F; color-scheme: dark;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   }
@@ -40,24 +41,24 @@
 :root[data-theme="dark"] {
   --bg: #1A1714; --card: #24201B; --field: #211D19; --line: #3A332B; --line-strong: #4C443A;
   --ink: #F2ECE1; --ink-2: #E3DACA; --muted: #ABA190; --accent: #D9A56F; --accent-hover: #E6B888; --on-accent: #1A1714;
-  --chip: #3A2E22; --chip-ink: #F1D9BC; --thumb: #2E2924; --hit: #6B4A0B; --warn: #3B2F17; --warn-ink: #F2C66D;
+  --chip: #3A2E22; --chip-ink: #F1D9BC; --thumb: #2E2924; --hit: #6B4A0B; --marker: rgb(242 194 62 / 0.36); --warn: #3B2F17; --warn-ink: #F2C66D;
   --danger: #E58A7C; --ok: #9CC48F; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
 }
 /* the seasonal editions: their own accent; winter keeps the leather */
 :root[data-season="newyear"] { --accent: #7A5B00; --accent-hover: #5E4600; --chip: #F5E9C4; --chip-ink: #4A3700; }
 :root[data-season="newyear"][data-theme="dark"] { --accent: #F2C84B; --accent-hover: #F8D876; --chip: #3F3312; --chip-ink: #F8E3A0; }
-:root[data-season="easter"] { --accent: #4B7320; --accent-hover: #3A5A18; --chip: #E6EFD3; --chip-ink: #2F4A12; }
-:root[data-season="easter"][data-theme="dark"] { --accent: #A9D36B; --accent-hover: #BFE087; --chip: #2F3D1C; --chip-ink: #D5EBB3; }
-:root[data-season="summer"] { --accent: #0B6A85; --accent-hover: #085268; --chip: #D5EBF1; --chip-ink: #07495C; }
-:root[data-season="summer"][data-theme="dark"] { --accent: #6CC7E3; --accent-hover: #8FD6EC; --chip: #173842; --chip-ink: #BFE8F5; }
-:root[data-season="halloween"] { --accent: #B0480C; --accent-hover: #8F3907; --chip: #F6DEC6; --chip-ink: #6B2C06; }
-:root[data-season="halloween"][data-theme="dark"] { --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
+:root[data-season="easter"] { --marker: rgb(150 214 74 / 0.6); --accent: #4B7320; --accent-hover: #3A5A18; --chip: #E6EFD3; --chip-ink: #2F4A12; }
+:root[data-season="easter"][data-theme="dark"] { --marker: rgb(169 211 107 / 0.3); --accent: #A9D36B; --accent-hover: #BFE087; --chip: #2F3D1C; --chip-ink: #D5EBB3; }
+:root[data-season="summer"] { --marker: rgb(86 205 236 / 0.55); --accent: #0B6A85; --accent-hover: #085268; --chip: #D5EBF1; --chip-ink: #07495C; }
+:root[data-season="summer"][data-theme="dark"] { --marker: rgb(108 199 227 / 0.3); --accent: #6CC7E3; --accent-hover: #8FD6EC; --chip: #173842; --chip-ink: #BFE8F5; }
+:root[data-season="halloween"] { --marker: rgb(255 158 66 / 0.6); --accent: #B0480C; --accent-hover: #8F3907; --chip: #F6DEC6; --chip-ink: #6B2C06; }
+:root[data-season="halloween"][data-theme="dark"] { --marker: rgb(255 140 40 / 0.36); --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
 @media (prefers-color-scheme: dark) {
   :root[data-season="newyear"]:not([data-theme="light"]) { --accent: #F2C84B; --accent-hover: #F8D876; --chip: #3F3312; --chip-ink: #F8E3A0; }
-  :root[data-season="easter"]:not([data-theme="light"]) { --accent: #A9D36B; --accent-hover: #BFE087; --chip: #2F3D1C; --chip-ink: #D5EBB3; }
-  :root[data-season="summer"]:not([data-theme="light"]) { --accent: #6CC7E3; --accent-hover: #8FD6EC; --chip: #173842; --chip-ink: #BFE8F5; }
-  :root[data-season="halloween"]:not([data-theme="light"]) { --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
+  :root[data-season="easter"]:not([data-theme="light"]) { --marker: rgb(169 211 107 / 0.3); --accent: #A9D36B; --accent-hover: #BFE087; --chip: #2F3D1C; --chip-ink: #D5EBB3; }
+  :root[data-season="summer"]:not([data-theme="light"]) { --marker: rgb(108 199 227 / 0.3); --accent: #6CC7E3; --accent-hover: #8FD6EC; --chip: #173842; --chip-ink: #BFE8F5; }
+  :root[data-season="halloween"]:not([data-theme="light"]) { --marker: rgb(255 140 40 / 0.36); --accent: #FF9A3C; --accent-hover: #FFB066; --chip: #45290F; --chip-ink: #FFD3A3; }
 }
 
 * { box-sizing: border-box; }
@@ -120,6 +121,7 @@ mark { background: var(--hit); color: inherit; border-radius: 3px; padding: 0 2p
 
 /* page frame */
 .page { padding: 20px 16px calc(var(--nav-h) + var(--safe-b) + 24px); max-width: 1600px; margin: 0 auto; }
+.page.fill { max-width: none; } /* uses the whole width of a large screen */
 .page-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .page-head h1 { flex: 1; }
 @media (min-width: 900px) {
@@ -167,3 +169,26 @@ mark { background: var(--hit); color: inherit; border-radius: 3px; padding: 0 2p
 /* the lists native menus open: in the app's colours (dark mode too) */
 select option { background-color: var(--card); color: var(--ink); }
 select option:checked { background-color: var(--chip); color: var(--chip-ink); }
+
+/* The text marker: what is picked in a menu gets two quick strokes with the
+   pen, the second overlapping the first, like on paper. Put .hl around the words. */
+.hl { position: relative; isolation: isolate; min-width: 0; }
+.hl::before, .hl::after {
+  content: ''; position: absolute; z-index: -1; left: -0.45em; right: -0.45em; background: var(--marker); pointer-events: none;
+  clip-path: polygon(0 14%, 0 6%, 0 12%, 0 0, 0 88%, 0 96%, 0 90%, 0 100%);
+  opacity: 0; transition: opacity 0.18s, clip-path 0s 0.18s;
+}
+.hl::before { top: -0.1em; height: 0.92em; }
+.hl::after { bottom: -0.1em; height: 0.92em; }
+:is([aria-current='page'], .on) > .hl::before, :is([aria-current='page'], .on) > .hl::after {
+  opacity: 1; transition: clip-path 0.3s cubic-bezier(0.3, 0.1, 0.2, 1);
+  clip-path: polygon(1.5% 14%, 34% 4%, 68% 12%, 99% 0, 100% 86%, 66% 97%, 31% 89%, 0 100%);
+}
+:is([aria-current='page'], .on) > .hl::after { transition-duration: 0.34s; transition-delay: 0.2s; clip-path: polygon(0 8%, 30% 0, 63% 9%, 98.5% 3%, 99.5% 92%, 70% 100%, 36% 91%, 1% 96%); }
+@media (prefers-reduced-motion: reduce) { .hl::before, .hl::after { transition: none !important; } }
+
+/* a new page comes in; opacity only on phones, where a transform would move fixed parts */
+.enter { animation: enter 0.24s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+@keyframes enter { from { opacity: 0; } }
+@media (min-width: 900px) { @keyframes enter { from { opacity: 0; transform: translateY(var(--from, 10px)); } } }
+@media (prefers-reduced-motion: reduce) { .enter { animation: none; } }

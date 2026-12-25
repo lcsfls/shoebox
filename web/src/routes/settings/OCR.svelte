@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../../components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
   import { toast } from '../../lib/stores.js';
@@ -201,6 +202,8 @@
       {/if}
     </div>
   {/if}
+{:else}
+  <Skeleton kind="form" />
 {/if}
 
 <style>

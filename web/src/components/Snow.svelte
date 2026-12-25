@@ -8,11 +8,11 @@
   import { cornerOf, drop } from '../lib/stage.js';
 
   const COL = 3; // width of one column of settled snow, px
-  const MAX = 11; // the deepest snow on an edge, px
-  const SURFACES = '.card, .snowcap';
-  // snow one flake leaves behind: a visible layer after a minute or two,
-  // a thick one after ten
-  const FALL = Number(localStorage.getItem('sb-snow-rate')) || 0.9;
+  const MAX = 18; // the deepest snow on an edge, px
+  const SURFACES = '.card, .snowcap, .todo > li:first-child';
+  // snow one flake leaves behind: a visible layer after half a minute,
+  // a thick one after a few
+  const FALL = Number(localStorage.getItem('sb-snow-rate')) || 4;
 
   let canvas = $state();
 
@@ -104,7 +104,7 @@
     // Pushing along a snowy edge from left to right starts a snowball. From
     // then on the ball is held: it rolls after the pointer, which may stray
     // well above or below the edge. Let go, it rolls on a little and stays.
-    const ballR = (b) => Math.min(20, 3 + Math.sqrt(b.mass) * 0.9);
+    const ballR = (b) => Math.min(24, 3 + Math.sqrt(b.mass) * 0.9);
     let held = null; // { cap, ball }
     function push(x, y, dx, dy) {
       if (held) {
@@ -169,6 +169,7 @@
           if (f.x < s.left || f.x > s.right) continue;
           const y = s.top + groundAt(s, f.x - s.left);
           if (py < y && f.y >= y) {
+            if (Math.random() < 0.5) continue; // half of them fall on, to what lies below
             land(s, f.x);
             Object.assign(f, flake(false));
             break;

@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { api } from '../lib/api.js';
   import { uploadFiles, uploading } from '../lib/uploads.js';
@@ -21,6 +22,7 @@
   let fileInput = $state();
 
   let todo = $state([]); // deadlines and things to do, from every library one can read
+  let split = $derived(todo.length > 0 || data?.review.length > 0);
   async function load() {
     api.get('/api/todo').then((r) => (todo = r.docs)).catch(() => {});
     try {
@@ -55,7 +57,7 @@
   }
 </script>
 
-<div class="page home">
+<div class="page home" class:wide={split}>
   {#if $edition}
     <h1 class="greeting">
       {#if $edition === 'halloween'}
@@ -103,6 +105,9 @@
 
   <Jobs onChange={load} />
 
+  <div class="cols" class:split>
+  {#if split}
+  <div class="left">
   {#if todo.length}
     <section aria-label="To do">
       <div class="sec-head"><h2>To do</h2><span class="muted small">{todo.length}</span></div>
@@ -120,9 +125,7 @@
       </ul>
     </section>
   {/if}
-
-  {#if data}
-    {#if data.review.length}
+    {#if data?.review.length}
       <section>
         <div class="sec-head">
           <h2>To review</h2>
@@ -139,8 +142,10 @@
         </div>
       </section>
     {/if}
-
-    <section>
+  </div>
+  {/if}
+  {#if data}
+    <section class="right">
       <div class="sec-head">
         <h2>Recently filed</h2>
         {#if data.filed}<a href="/archive">All {data.filed}</a>{/if}
@@ -168,7 +173,10 @@
         </div>
       {/if}
     </section>
+  {:else}
+    <Skeleton n={6} />
   {/if}
+  </div>
 </div>
 
 <style>
@@ -211,7 +219,7 @@
     .actions { grid-template-columns: 2fr 1fr; }
     .up { min-height: 108px; border-radius: 20px; flex-direction: column; }
   }
-  section { display: flex; flex-direction: column; gap: 10px; }
+  section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .sec-head { display: flex; align-items: baseline; justify-content: space-between; }
   .sec-head a { font-weight: 500; text-decoration: none; }
   .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(130px, 150px); gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
@@ -229,4 +237,11 @@
   .r-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .path { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .empty { padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .cols, .left { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  /* a large screen: what waits for you on the left, what was filed on the right */
+  @media (min-width: 1700px) {
+    .home { max-width: 1400px; }
+    .home.wide { max-width: 2000px; }
+    .cols.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 36px; align-items: start; }
+  }
 </style>

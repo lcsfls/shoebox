@@ -1,5 +1,6 @@
 <script>
   import Icon from '../components/Icon.svelte';
+  import { masonry } from '../lib/masonry.js';
   import General from './settings/General.svelte';
   import Storage from './settings/Storage.svelte';
   import OCR from './settings/OCR.svelte';
@@ -26,15 +27,16 @@
   let allowed = $derived(tabs.some(([k]) => k === tab));
 </script>
 
-<div class="page settings">
+<div class="page fill settings">
   <div class="page-head"><h1>Settings</h1><a class="btn small mobile-only" href="/letters"><Icon name="letter" />Letters</a><a class="btn small mobile-only" href="/stats"><Icon name="chart" />Statistics</a>{#if $askOn}<a class="btn small mobile-only" href="/ask"><Icon name="sparkle" />Ask</a>{/if}</div>
   <div class="layout">
     <nav class="sub" aria-label="Settings">
       {#each tabs as [k, label] (k)}
-        <a href="/settings/{k}" aria-current={tab === k ? 'page' : undefined}>{label}</a>
+        <a href="/settings/{k}" aria-current={tab === k ? 'page' : undefined}><span class="hl">{label}</span></a>
       {/each}
     </nav>
     <div class="content">
+      {#key tab}<div class="enter" use:masonry>
       {#if !allowed}<div class="card sec"><h2>Not for your account</h2><p class="muted">Ask an admin to change this.</p></div>
       {:else if tab === 'general'}<General {version} {cycleTheme} {theme} />
       {:else if tab === 'account'}<Account />
@@ -50,6 +52,7 @@
       {:else if tab === 'letterhead'}<Letterhead />
       {:else if tab === 'users'}<Users />
       {:else}<p>Unknown section.</p>{/if}
+      </div>{/key}
     </div>
   </div>
 </div>
@@ -60,13 +63,15 @@
   .sub a { flex: none; min-height: 38px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--card); color: var(--ink-2); text-decoration: none; font-weight: 500; font-size: 0.92rem; }
   .sub a[aria-current='page'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .content { min-width: 0; max-width: 820px; }
+  .content { min-width: 0; }
+  .content > :global(.masonry) { display: grid; grid-auto-rows: 1px; grid-auto-flow: dense; column-gap: 16px; align-items: start; }
+  @media (max-width: 899px) { .hl::before, .hl::after { display: none; } } /* pills there */
   @media (min-width: 900px) {
     .layout { grid-template-columns: 230px minmax(0, 1fr); align-items: start; }
     .sub { flex-direction: column; margin: 0; padding: 0; position: sticky; top: 20px; }
     .sub a { border: 0; background: transparent; border-radius: 10px; }
     .sub a:not([aria-current='page']):hover { background: color-mix(in srgb, var(--chip) 45%, transparent); }
-    .sub a[aria-current='page'] { background: var(--chip); color: var(--chip-ink); font-weight: 650; box-shadow: inset 3px 0 0 var(--accent); }
+    .sub a[aria-current='page'] { background: transparent; color: var(--ink); font-weight: 650; }
     .sub a:focus-visible { outline-offset: -2px; }
   }
   :global(.settings .sec) { padding: 18px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }

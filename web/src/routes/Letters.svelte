@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { api } from '../lib/api.js';
   import { toast, canEdit } from '../lib/stores.js';
@@ -32,7 +33,7 @@
   </div>
 
   {#if letters === null}
-    <p class="muted">Loading …</p>
+    <Skeleton n={4} />
   {:else if !letters.length}
     <div class="card empty">
       <Icon name="letter" size={34} />
@@ -66,6 +67,7 @@
 
 <style>
   .letters { max-width: 900px; }
+  @media (min-width: 1500px) { .letters { max-width: none; } .letters .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); } }
   .empty { padding: 28px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; color: var(--ink-2); }
   .empty :global(svg) { color: var(--accent); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }

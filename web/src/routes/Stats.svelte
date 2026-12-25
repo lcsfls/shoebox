@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { api } from '../lib/api.js';
@@ -39,7 +40,7 @@
   let perPage = $derived(s && s.totals.ocr_docs ? ocrSeconds / Math.max(1, s.totals.pages) : 0);
 </script>
 
-<div class="page stats">
+<div class="page fill stats">
   <div class="page-head"><h1>Statistics</h1></div>
   {#if error}<p class="error">{error}</p>{/if}
   {#if s}
@@ -111,7 +112,7 @@
       </div>
     </div>
   {:else if !error}
-    <p class="muted">Counting …</p>
+    <Skeleton kind="stats" label="Counting …" />
   {/if}
 </div>
 
@@ -125,4 +126,5 @@
   .box h2 { font-size: 1.02rem; margin: 0; }
   .box p { margin: -8px 0 4px; }
   @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } }
+  @media (min-width: 1700px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .wide { grid-column: span 2; } }
 </style>

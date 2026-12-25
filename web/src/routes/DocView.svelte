@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../components/Skeleton.svelte';
   import { api } from '../lib/api.js';
   import { toast, libraries } from '../lib/stores.js';
   import { tagInfo, colorFor } from '../lib/tags.js';
@@ -152,7 +153,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="page docview" class:embedded>
+<div class="page fill docview" class:embedded>
   <div class="page-head">
     {#if embedded}
       <button class="btn ghost iconbtn" onclick={() => onclose?.()} aria-label="Close the document" title="Close (Esc)"><Icon name="close" /></button>
@@ -234,7 +235,7 @@
       </div>
     </div>
   {:else if !error}
-    <p class="muted">Loading …</p>
+    <Skeleton kind="doc" />
   {/if}
 </div>
 
@@ -265,7 +266,9 @@
   .ocr { white-space: pre-wrap; font-family: var(--mono); font-size: 0.78rem; max-height: 50vh; overflow: auto; background: var(--bg); padding: 10px; border-radius: 8px; margin: 0; }
   /* two columns where there is room: the full page, or the archive's side pane */
   @container (min-width: 720px) {
-    .layout { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); align-items: start; max-width: 1400px; }
+    .layout { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); align-items: start; max-width: 2000px; }
+    /* a single page doesn't grow without end: the details stay next to it */
+    .layout:has(:global(.pages:not(.many))) { grid-template-columns: minmax(0, 1000px) minmax(300px, 0.8fr); max-width: 1800px; }
     .side { position: sticky; top: 20px; }
   }
 </style>

@@ -1,5 +1,6 @@
 <script>
   // Statistics for a server of one's own: read from /api/metrics, or sent by Shoebox.
+  import Skeleton from '../../components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
   import { toast } from '../../lib/stores.js';
@@ -111,6 +112,8 @@
       <button class="btn primary" disabled={busy}>Save</button>
     </div>
   </form>
+{:else}
+  <Skeleton kind="form" />
 {/if}
 
 <style>

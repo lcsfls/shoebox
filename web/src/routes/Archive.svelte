@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../components/Skeleton.svelte';
   import { onMount, untrack } from 'svelte';
   import { api } from '../lib/api.js';
   import { route, setQuery } from '../lib/router.js';
@@ -50,12 +51,14 @@
     sort: $route.query.get('sort') || '',
   });
 
+  let ready = $state(false);
   onMount(async () => {
     try {
       [tree, tags, senders] = await Promise.all([api.get('/api/tree'), api.get('/api/tags'), api.get('/api/senders')]);
     } catch (e) {
       error = e.message;
     }
+    ready = true;
   });
 
   let seq = 0;
@@ -196,7 +199,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="page archive" class:with-pane={showPane}>
+<div class="page fill archive" class:with-pane={showPane}>
   <aside class="filters" class:open={showFilters}>
     <div class="filters-head">
       <h2>Filter</h2>
@@ -205,18 +208,19 @@
     <section>
       <h3>Folders</h3>
       <ul class="tree">
-        <li><button class:on={!f.year} onclick={() => pick({ year: '', month: '' })}>All documents</button></li>
+        <li><button class:on={!f.year} onclick={() => pick({ year: '', month: '' })}><span class="hl">All documents</span></button></li>
+        {#if !ready}<li class="wait"><Skeleton kind="lines" n={5} label="Loading the folders …" /></li>{/if}
         {#each tree as y (y.year)}
           <li>
             <button class:on={f.year === y.year && !f.month} onclick={() => clickYear(y.year)}
               aria-expanded={y.months.length ? f.year === y.year && collapsed !== y.year : undefined}>
-              <span class="mono"><span class="caret" class:open={f.year === y.year && collapsed !== y.year} aria-hidden="true">{y.months.length ? '›' : ''}</span>{y.year === 'undated' ? 'No date' : y.year + '/'}</span><span class="n">{y.count}</span>
+              <span class="mono hl"><span class="caret" class:open={f.year === y.year && collapsed !== y.year} aria-hidden="true">{y.months.length ? '›' : ''}</span>{y.year === 'undated' ? 'No date' : y.year + '/'}</span><span class="n">{y.count}</span>
             </button>
             {#if f.year === y.year && collapsed !== y.year && y.months.length}
               <ul transition:slide={motion({ duration: 220 })}>
                 {#each y.months as m (m.month)}
                   <li><button class:on={f.month === m.month} onclick={() => pick({ year: y.year, month: m.month })}>
-                    <span><span class="mono">{m.month}/</span> <span class="muted">{monthName(y.year, m.month)}</span></span><span class="n">{m.count}</span>
+                    <span class="hl"><span class="mono">{m.month}/</span> <span class="muted">{monthName(y.year, m.month)}</span></span><span class="n">{m.count}</span>
                   </button></li>
                 {/each}
               </ul>
@@ -242,7 +246,7 @@
         <ul class="tree">
           {#each senders.filter((s) => s.count) as s (s.id)}
             <li><button class:on={f.sender === s.name} onclick={() => pick({ sender: f.sender === s.name ? '' : s.name })}>
-              <span class="ell">{s.name}</span><span class="n">{s.count}</span>
+              <span class="hl"><span class="ell">{s.name}</span></span><span class="n">{s.count}</span>
             </button></li>
           {/each}
         </ul>
@@ -294,6 +298,7 @@
       </div>
     {/if}
     <div class="grid">
+      {#if loading && !docs.length}<Skeleton kind="cards" n={18} label="Searching …" />{/if}
       {#each docs as d, i (d.id)}<div class="cell" animate:flip={motion({ duration: 240 })} in:fade={motion({ duration: 160 })}>
         <DocCard doc={d} href="/doc/{d.id}" {selecting} selected={sel.includes(d.id)} onselect={(e) => tick(i, e)} onopen={() => open(d)} current={showPane && d.id === openId}
           dragIds={selecting && sel.includes(d.id) ? sel : null} />
@@ -331,7 +336,6 @@
 
 <style>
   .archive { display: grid; gap: 20px; }
-  .archive.with-pane { max-width: none; }
   .pane { min-width: 0; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
   .results { min-width: 0; }
   .results.selecting { padding-bottom: 110px; }
@@ -370,13 +374,14 @@
   .scrim { position: fixed; inset: 0; z-index: 35; background: rgb(0 0 0 / 0.35); border: 0; }
   h3 { font-size: 0.8rem; font-weight: 650; color: var(--muted); margin: 0 0 6px; letter-spacing: 0.02em; }
   .tree { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+  .wait { padding: 10px; }
   .tree ul { list-style: none; margin: 2px 0 4px 14px; padding: 0; }
   .tree button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px;
     background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
   .tree button:hover { background: var(--bg); }
-  .tree button.on { background: var(--chip); color: var(--chip-ink); font-weight: 600; }
+  .tree button.on { font-weight: 600; }
   .n { color: var(--muted); font-size: 0.82rem; font-family: var(--mono); }
-  .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ell { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   @media (min-width: 900px) {
     .archive { grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
@@ -385,7 +390,10 @@
     .filters-head .close, .mobile-only, .scrim { display: none; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
   }
-  @media (min-width: 1800px) { .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+  @media (min-width: 1800px) {
+    .archive:not(.with-pane) { grid-template-columns: 280px minmax(0, 1fr); gap: 24px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  }
   @media (min-width: 1200px) {
     .archive.with-pane { grid-template-columns: 200px minmax(310px, 0.8fr) minmax(0, 1.7fr); gap: 16px; }
     .with-pane .grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }

@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../components/Skeleton.svelte';
   import { api } from '../lib/api.js';
   import { toast, counts } from '../lib/stores.js';
   import { navigate } from '../lib/router.js';
@@ -126,7 +127,7 @@
 <svelte:window onkeydown={onKey} />
 
 {#if !id}
-  <div class="page">
+  <div class="page fill">
     <div class="page-head"><h1>Review</h1></div>
     <Jobs onChange={() => loadList()} />
     {#if error}<p class="error">{error}</p>{/if}
@@ -140,10 +141,12 @@
       <div class="grid">
         {#each list as d (d.id)}<DocCard doc={d} href="/review/{d.id}" />{/each}
       </div>
+    {:else if !error}
+      <div class="grid"><Skeleton kind="cards" n={8} /></div>
     {/if}
   </div>
 {:else}
-  <div class="page item">
+  <div class="page fill item">
     <div class="page-head">
       <a class="btn ghost iconbtn" href="/review" aria-label="Back to the review list"><Icon name="back" /></a>
       <h1>Review</h1>
@@ -179,7 +182,7 @@
         </form>
       </div>
     {:else if !error}
-      <p class="muted">Loading …</p>
+      <Skeleton kind="doc" />
     {/if}
   </div>
 {/if}
@@ -204,5 +207,6 @@
     .side { position: sticky; top: 20px; }
     .buttons { position: static; }
   }
-  @media (min-width: 1500px) { .layout { grid-template-columns: minmax(0, 1fr) 460px; max-width: 1300px; } }
+  @media (min-width: 1500px) { .layout { grid-template-columns: minmax(0, 1fr) 460px; } }
+  @media (min-width: 1800px) { .layout { grid-template-columns: minmax(0, 1fr) 560px; max-width: 2000px; } .layout:has(:global(.pages:not(.many))) { grid-template-columns: minmax(0, 1000px) minmax(460px, 700px); } .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; } }
 </style>

@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../../components/Skeleton.svelte';
   import { season, setMode, editions } from '../../lib/season.js';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
@@ -53,6 +54,8 @@
     </label>
     <div class="actions"><button class="btn primary" disabled={busy}>Save</button></div>
   </form>
+{:else if can($user, 'admin')}
+  <Skeleton kind="form" />
 {/if}
 
 <a class="card sec statslink" href="/stats"><Icon name="chart" /><span class="grow"><strong>Statistics</strong><span class="muted small"> · pages scanned, documents, senders and more</span></span></a>

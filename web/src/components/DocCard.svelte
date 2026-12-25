@@ -47,7 +47,7 @@
     background: rgb(0 0 0 / 0.35); color: #fff; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
   .selected .tick { background: var(--accent); }
   .body { display: flex; flex-direction: column; gap: 2px; padding: 0 4px 4px; min-width: 0; }
-  .title { font-weight: 600; font-size: 0.95rem; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .title { overflow-wrap: anywhere; font-weight: 600; font-size: 0.95rem; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .why { align-self: flex-start; font-size: 0.72rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px dashed var(--line-strong); color: var(--muted); }
   .due { align-self: flex-start; font-size: 0.72rem; font-weight: 650; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: var(--warn-ink); }
   .due.late { background: #B3261E; color: #fff; }

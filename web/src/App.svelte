@@ -117,6 +117,14 @@
   // the phone's tab bar keeps four tabs; letters and statistics are reached from Settings there
   let tabNav = $derived(nav.filter((n) => !n.wide));
   let fullscreen = $derived(section === 'scan');
+  // a page further down the menu comes from below, one further up from above
+  const depth = (s) => (s === 'doc' ? 2.5 : allNav.findIndex((n) => n.key === s));
+  let from = $state(10), before = 0;
+  $effect.pre(() => {
+    const d = depth(section);
+    if (d !== before) from = d < before ? -10 : 10;
+    before = d;
+  });
 </script>
 
 {#if $user === undefined}
@@ -139,7 +147,7 @@
         <nav aria-label="Main">
           {#each nav as n (n.key)}
             <a href={n.href} class="navlink" aria-current={section === n.key ? 'page' : undefined}>
-              <Icon name={n.icon} /><span>{n.label}</span>
+              <Icon name={n.icon} /><span class="hl">{n.label}</span>
               {#if n.key === 'review' && $counts.inbox}<span class="badge">{$counts.inbox}</span>{/if}
             </a>
           {/each}
@@ -156,7 +164,8 @@
     {/if}
 
     <main class="main">
-      {#key $library}
+      {#key `${$library} ${section}`}
+      <div class:enter={!fullscreen} style:--from="{from}px">
       {#if section === ''}
         <Home />
       {:else if section === 'scan'}
@@ -180,6 +189,7 @@
       {:else}
         <div class="page"><h1>Not found</h1><p><a href="/">Back to the start</a></p></div>
       {/if}
+      </div>
       {/key}
     </main>
 
@@ -243,7 +253,7 @@
     }
     /* hover stays lighter than the current page, which keeps its look when hovered */
     .navlink:not([aria-current='page']):hover { background: color-mix(in srgb, var(--chip) 45%, transparent); color: var(--ink); }
-    .navlink[aria-current='page'] { background: var(--chip); color: var(--chip-ink); font-weight: 650; box-shadow: inset 3px 0 0 var(--accent); }
+    .navlink[aria-current='page'] { color: var(--ink); font-weight: 650; }
     .navlink:focus-visible { outline-offset: -2px; }
     .navlink .badge { margin-left: auto; }
     .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

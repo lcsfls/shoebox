@@ -1,4 +1,5 @@
 <script>
+  import Skeleton from '../../components/Skeleton.svelte';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
   import { toast, counts } from '../../lib/stores.js';
@@ -54,6 +55,8 @@
     <div class="actions"><button class="btn" onclick={rescan}><Icon name="refresh" />Look through now</button></div>
     <p class="hint">The database stays at <span class="mono">{info.data}</span> on the local disk. Only the PDFs live in the archive folder; never put the database on a network share.</p>
   </div>
+{:else}
+  <Skeleton kind="form" />
 {/if}
 
 {#if s}
