@@ -1,4 +1,5 @@
 <script>
+  import { season } from '../../lib/season.js';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
   import { toast, user, can } from '../../lib/stores.js';
@@ -65,6 +66,19 @@
   </div>
 </div>
 
+<div class="card sec winter">
+  <h2>Winter edition</h2>
+  <p class="muted">Snow that settles on the cards while the page stays open, a snowball when you push the pointer along a snowy edge from left to right, a holiday greeting and a small companion in a woolly hat.</p>
+  <div class="choices" role="radiogroup" aria-label="Winter edition">
+    {#each [['auto', 'Automatic', '1 December to 6 January'], ['on', 'Always on', ''], ['off', 'Off', '']] as [v, label, hint]}
+      <label class="check"><input type="radio" name="season" value={v} bind:group={$season.mode} /> {label}{#if hint}<span class="muted small"> · {hint}</span>{/if}</label>
+    {/each}
+  </div>
+  <label class="check"><input type="checkbox" bind:checked={$season.snow} disabled={$season.mode === 'off'} /> Snow</label>
+  <label class="check"><input type="checkbox" bind:checked={$season.companion} disabled={$season.mode === 'off'} /> Companion with woolly hat</label>
+  <p class="hint">Stored in this browser only. With reduced motion set on the device there is no falling snow.</p>
+</div>
+
 <div class="card sec">
   <h2>Account</h2>
   <p>Signed in as <strong>{$user?.name}</strong> ({$user?.username}, {$user?.role}). Shoebox {version}.</p>
@@ -75,6 +89,8 @@
 </div>
 
 <style>
+  .winter .choices { display: flex; flex-direction: column; gap: 8px; margin: 0.6rem 0 0.9rem; }
+  .winter > .check { margin-top: 8px; }
   .two { display: grid; gap: 12px; }
   @media (min-width: 640px) { .two { grid-template-columns: 1fr 1fr; } }
   .statslink { flex-direction: row !important; align-items: center; text-decoration: none; color: var(--ink); }

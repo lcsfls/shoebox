@@ -8,6 +8,9 @@
   import { route } from './lib/router.js';
   import { loadTags } from './lib/tags.js';
   import Icon from './components/Icon.svelte';
+  import Snow from './components/Snow.svelte';
+  import Companion from './components/Companion.svelte';
+  import { snowing, companionOn } from './lib/season.js';
   import Login from './routes/Login.svelte';
   import Home from './routes/Home.svelte';
   import Scan from './routes/Scan.svelte';
@@ -171,6 +174,8 @@
     </main>
 
     {#if !fullscreen}<DropZone /><MoveTray />{/if}
+    {#if !fullscreen && $snowing}<Snow />{/if}
+    {#if !fullscreen && $companionOn}<Companion />{/if}
     {#if !fullscreen}
       <nav class="tabbar" aria-label="Main">
         {#each tabNav as n (n.key)}

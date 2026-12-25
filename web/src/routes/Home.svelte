@@ -3,7 +3,8 @@
   import { api } from '../lib/api.js';
   import { uploadFiles, uploading } from '../lib/uploads.js';
   import { dragging } from '../lib/drop.js';
-  import { toast, counts, canAdd, intakeLibrary, libraries, askOn } from '../lib/stores.js';
+  import { toast, counts, canAdd, intakeLibrary, libraries, askOn, user } from '../lib/stores.js';
+  import { winter, holidays } from '../lib/season.js';
   import LibrarySwitch from '../components/LibrarySwitch.svelte';
   import { fly } from 'svelte/transition';
   import { motion } from '../lib/motion.js';
@@ -55,7 +56,10 @@
 </script>
 
 <div class="page home">
-  <form class="search" role="search" onsubmit={search}>
+  {#if $winter}
+    <h1 class="greeting"><span class="star" aria-hidden="true">✻</span>{holidays() ? 'Happy holidays' : 'Hello'}, {$user?.name?.split(' ')[0]}</h1>
+  {/if}
+  <form class="search snowcap" role="search" onsubmit={search}>
     <Icon name="search" />
     <label class="sr-only" for="home-q">Search documents</label>
     <input id="home-q" type="search" bind:value={q} placeholder={$askOn ? 'Search, or ask a question?' : 'Search text, sender, tags …'} enterkeyhint="search" />
@@ -64,7 +68,7 @@
   <div class="mobile-only libtop"><LibrarySwitch compact /></div>
   {#if $canAdd}
   <div class="actions">
-    <a class="scan" href="/scan">
+    <a class="scan snowcap" href="/scan">
       <span class="scan-icon"><Icon name="scan" size={30} /></span>
       <span class="scan-text"><strong>Scan a document</strong><span>Several pages, straightened automatically{#if $libraries.length > 1} · into {$intakeLibrary?.name}{/if}</span></span>
     </a>
@@ -148,6 +152,10 @@
 </div>
 
 <style>
+  .greeting { display: flex; align-items: center; justify-content: center; gap: 0.5em; margin: 0.6rem 0 1.4rem; font-family: var(--serif, Georgia, serif); font-weight: 500; font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: -0.01em; }
+  .greeting .star { color: var(--accent); font-size: 0.8em; animation: twinkle 3.2s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 0.55; transform: rotate(0); } 50% { opacity: 1; transform: rotate(30deg); } }
+  @media (prefers-reduced-motion: reduce) { .greeting .star { animation: none; } }
   .libtop { margin-bottom: 12px; }
   .todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .todo li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }

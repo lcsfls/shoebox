@@ -160,7 +160,7 @@ try {
   await d.getByLabel('Paperless address').fill('http://127.0.0.1:18000');
   await d.getByLabel('API token').fill('test-token');
   await d.getByRole('button', { name: 'Connect and count' }).click();
-  await d.getByText('matching rules').waitFor();
+  await d.getByText('matching rules', { exact: true }).waitFor();
   await d.getByRole('button', { name: 'Import everything' }).click();
   await until(d, async () => {
     const s = await api(d, '/api/import/status');
