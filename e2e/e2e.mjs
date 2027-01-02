@@ -278,6 +278,33 @@ try {
   if (!jobsNow.some((j) => j.name === 'Dropped-Brief.pdf' && j.state === 'done')) problems.push(`drop: ${JSON.stringify(jobsNow.map((j) => [j.name, j.state, j.error]))}`);
   log('drop ok');
 
+  // the same letter once more, as a picture: read, named as a possible duplicate, compared and deleted
+  const dropped = (await api(d, '/api/jobs')).find((j) => j.name === 'Dropped-Brief.pdf');
+  await d.evaluate((id) => localStorage.setItem('sb-library', String(id)), dropped.library_id);
+  await d.goto(B + '/');
+  const picture = await d.evaluate(async (id) => { // a little smaller, like another scanner would
+    const img = await createImageBitmap(await (await fetch(`/api/docs/${id}/page/1`)).blob());
+    const c = new OffscreenCanvas(Math.round(img.width * 0.93), Math.round(img.height * 0.93));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    let s = ''; for (const x of bytes) s += String.fromCharCode(x);
+    return btoa(s);
+  }, dropped.doc_id);
+  await d.locator('input[type="file"]').first().setInputFiles({ name: 'Second-scan.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
+  const status = d.getByRole('group', { name: 'Uploads' });
+  await status.getByText(/Uploading|Saving|Reading/).first().waitFor();
+  await status.getByText('1 document read').waitFor({ timeout: 60000 });
+  const again = (await api(d, '/api/jobs')).find((j) => j.name === 'Second-scan.png');
+  await d.goto(`${B}/review/${again.doc_id}`);
+  await d.getByText('Possible duplicate').waitFor();
+  await d.getByRole('button', { name: 'Compare' }).click();
+  await d.waitForTimeout(900);
+  await shot(d, '39b-duplicate');
+  await d.evaluate(() => { window.confirm = () => true; });
+  await d.getByRole('region', { name: 'This one' }).getByRole('button', { name: 'Delete' }).click();
+  await until(d, async () => !(await api(d, '/api/docs?status=inbox&limit=200')).docs.some((x) => x.id === again.doc_id), 'the duplicate deleted');
+  log('status and duplicates ok');
+
   // statistics, a backup, rule suggestions, an API token
   await d.goto(B + '/stats');
   await d.getByRole('heading', { name: 'Statistics' }).waitFor();

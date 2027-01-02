@@ -122,7 +122,7 @@ try {
       fd.append('files', new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'application/pdf' }), name);
       return (await fetch('/api/upload?library=1', { method: 'POST', headers: { 'X-Shoebox': '1' }, body: fd })).json();
     }, [path.basename(file), fs.readFileSync(file).toString('base64')]);
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 500; i++) {
       const j = (await call('GET', '/api/jobs')).find((j) => j.id === id);
       if (j?.state === 'done') return j.doc_id;
       if (j?.state === 'failed') throw new Error(JSON.stringify(j));
@@ -177,6 +177,23 @@ try {
     if (name === 'newyear') for (const [x, y, ms] of [[0.62, 0.3, 500], [0.9, 0.42, 350], [0.72, 0.72, 0]]) { await s.locator('.page').first().dispatchEvent('pointerdown', { clientX: 1280 * x, clientY: 800 * y }); await s.waitForTimeout(ms); }
     await shot(s, `season-${name}.png`);
     await s.context().close();
+  }
+  // ---------- the same letter, scanned once more ----------
+  if (!only || only.includes('duplicate')) {
+    await d.emulateMedia({ colorScheme: 'light' });
+    await d.goto(B + '/archive?q=hausrat');
+    const first = await d.evaluate(async () => (await (await fetch('/api/docs?q=Hausrat', { headers: { 'X-Library': '1' } })).json()).docs[0].id);
+    const scan = path.join(tmp, 'scan.png');
+    const page = await d.evaluate(async (id) => new Promise(async (done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(await (await fetch(`/api/docs/${id}/page/1`)).blob()); }), first);
+    const paper = await context({ viewport: { width: 794, height: 1123 } });
+    await paper.setContent(`<style>body { margin: 0; background: #e9e6e0; overflow: hidden } img { width: 794px; height: 1123px; display: block; transform: rotate(.7deg); filter: grayscale(1) contrast(.85) }</style><img src="${page}">`);
+    await paper.waitForTimeout(300);
+    await paper.screenshot({ path: scan });
+    const id = await upload(scan);
+    await d.goto(`${B}/review/${id}`);
+    await d.getByRole('button', { name: 'Compare' }).click();
+    await shot(d, 'duplicate.png');
+    await call('DELETE', `/api/docs/${id}`);
   }
   // ---------- phone: four screens side by side ----------
   if (!only) {

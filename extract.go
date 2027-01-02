@@ -59,6 +59,21 @@ type dateHit struct {
 // ("Rechnungsdatum", "Datum", "vom" …) wins, otherwise the first plausible
 // date near the top of the first page.
 func findDate(text string, nowT time.Time) string {
+	hits := dateHits(text, nowT)
+	if len(hits) == 0 {
+		return ""
+	}
+	sort.SliceStable(hits, func(i, j int) bool {
+		if hits[i].cue != hits[j].cue {
+			return hits[i].cue
+		}
+		return hits[i].pos < hits[j].pos
+	})
+	return hits[0].t.Format("2006-01-02")
+}
+
+// dateHits are all the plausible dates on the first pages.
+func dateHits(text string, nowT time.Time) []dateHit {
 	if len(text) > 6000 {
 		text = text[:6000]
 	}
@@ -107,16 +122,7 @@ func findDate(text string, nowT time.Time) string {
 			add(y, mo, d, m[0])
 		}
 	}
-	if len(hits) == 0 {
-		return ""
-	}
-	sort.SliceStable(hits, func(i, j int) bool {
-		if hits[i].cue != hits[j].cue {
-			return hits[i].cue
-		}
-		return hits[i].pos < hits[j].pos
-	})
-	return hits[0].t.Format("2006-01-02")
+	return hits
 }
 
 var (
@@ -130,14 +136,10 @@ func findAmount(text string) *int64 {
 	var best *int64
 	bestCue := false
 	for _, m := range reAmountIdx(text) {
-		raw := m.value
-		raw = strings.NewReplacer(".", "", " ", "").Replace(raw)
-		raw = strings.Replace(raw, ",", ".", 1)
-		f, err := strconv.ParseFloat(raw, 64)
-		if err != nil || f <= 0 || f > 10_000_000 {
+		cents := amountCents(m.value)
+		if cents == 0 {
 			continue
 		}
-		cents := int64(f*100 + 0.5)
 		from := max(0, m.pos-60)
 		cue := reAmountCue.MatchString(text[from:m.pos])
 		switch {
@@ -147,6 +149,17 @@ func findAmount(text string) *int64 {
 		}
 	}
 	return best
+}
+
+// amountCents reads "1.234,56"; 0 when it is no sensible amount.
+func amountCents(raw string) int64 {
+	raw = strings.NewReplacer(".", "", " ", "").Replace(raw)
+	raw = strings.Replace(raw, ",", ".", 1)
+	f, err := strconv.ParseFloat(raw, 64)
+	if err != nil || f <= 0 || f > 10_000_000 {
+		return 0
+	}
+	return int64(f*100 + 0.5)
 }
 
 type amountHit struct {

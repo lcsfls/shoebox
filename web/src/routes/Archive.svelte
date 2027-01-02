@@ -49,9 +49,12 @@
     tag: $route.query.get('tag') || '',
     sender: $route.query.get('sender') || '',
     sort: $route.query.get('sort') || '',
+    dup: $route.query.get('dup') || '',
   });
 
   let ready = $state(false);
+  let dups = $state(0); // documents that look like another one
+  const countDups = () => api.get('/api/docs?dup=1&limit=1').then((r) => (dups = r.total)).catch(() => {});
   onMount(async () => {
     try {
       [tree, tags, senders] = await Promise.all([api.get('/api/tree'), api.get('/api/tags'), api.get('/api/senders')]);
@@ -59,6 +62,7 @@
       error = e.message;
     }
     ready = true;
+    countDups();
   });
 
   let seq = 0;
@@ -75,6 +79,7 @@
       if (my !== seq) return;
       docs = append ? [...docs, ...r.docs] : r.docs;
       total = r.total;
+      if (f.dup) countDups();
       p.delete('limit');
       p.delete('offset');
       remember(p.toString(), docs.map((d) => d.id), total); // for ← / → on a document
@@ -192,6 +197,7 @@
     [
       f.year && { label: f.month ? `${monthName(f.year, f.month)} ${f.year}` : f.year === 'undated' ? 'No date' : f.year, clear: { year: '', month: '' } },
       ...picked.map((t) => ({ label: t, clear: { tag: withTag(t, false) } })),
+      f.dup && { label: 'Possible duplicates', clear: { dup: '' } },
       f.sender && { label: f.sender, clear: { sender: '' } },
     ].filter(Boolean),
   );
@@ -208,7 +214,7 @@
     <section>
       <h3>Folders</h3>
       <ul class="tree">
-        <li><button class:on={!f.year} onclick={() => pick({ year: '', month: '' })}><span class="hl">All documents</span></button></li>
+        <li><button class:on={!f.year && !f.dup} onclick={() => pick({ year: '', month: '', dup: '' })}><span class="hl">All documents</span></button></li>
         {#if !ready}<li class="wait"><Skeleton kind="lines" n={5} label="Loading the folders …" /></li>{/if}
         {#each tree as y (y.year)}
           <li>
@@ -227,6 +233,9 @@
             {/if}
           </li>
         {/each}
+        {#if dups || f.dup}
+          <li><button class:on={f.dup} aria-pressed={!!f.dup} onclick={() => pick({ dup: f.dup ? '' : '1' })}><span class="hl">Possible duplicates</span><span class="n">{dups}</span></button></li>
+        {/if}
       </ul>
     </section>
     {#if tags.length}
@@ -293,8 +302,8 @@
 
     {#if !loading && !docs.length && !error}
       <div class="empty card">
-        <p><strong>{f.q ? 'Nothing found.' : 'No documents here yet.'}</strong></p>
-        <p class="muted">{f.q ? 'Try fewer or shorter words; the search also finds the beginnings of words.' : 'Scan or upload something, or copy PDFs into the archive folder.'}</p>
+        <p><strong>{f.q ? 'Nothing found.' : f.dup ? 'No duplicates.' : 'No documents here yet.'}</strong></p>
+        <p class="muted">{f.q ? 'Try fewer or shorter words; the search also finds the beginnings of words.' : f.dup ? 'Nothing here looks like another document.' : 'Scan or upload something, or copy PDFs into the archive folder.'}</p>
       </div>
     {/if}
     <div class="grid">

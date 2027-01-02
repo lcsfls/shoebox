@@ -202,6 +202,11 @@ var migrations = []string{
 		vec BLOB NOT NULL,
 		PRIMARY KEY(doc_id, idx));
 	ALTER TABLE docs ADD COLUMN embed_model TEXT NOT NULL DEFAULT '';`,
+	// 9: possible duplicates (dupes.go)
+	`ALTER TABLE docs ADD COLUMN dup_of INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE docs ADD COLUMN dup_checked INTEGER NOT NULL DEFAULT 0;
+	CREATE INDEX docs_dup_of ON docs(dup_of);
+	CREATE INDEX docs_dup_checked ON docs(dup_checked);`,
 }
 
 func migrate(db *sql.DB) error {
@@ -300,6 +305,7 @@ type Doc struct {
 	Why         string            `json:"why,omitempty"` // in a semantic search: found by text, meaning or both
 	CreatedAt   string            `json:"created_at"`
 	UpdatedAt   string            `json:"updated_at"`
+	DuplicateOf int64             `json:"duplicate_of,omitempty"` // it looks like this other document
 	SHA256      string            `json:"-"`
 	MTime       int64             `json:"-"`
 }
@@ -308,7 +314,8 @@ const docCols = `d.id, d.status, d.path, d.title, COALESCE(s.name,''), COALESCE(
 	d.pages, d.size, d.source, d.ocr, d.notes, d.fields, d.rule, d.created_at, d.updated_at, d.sha256, d.mtime,
 	COALESCE((SELECT group_concat(t.name, char(31)) FROM doc_tags dt JOIN tags t ON t.id = dt.tag_id WHERE dt.doc_id = d.id), ''),
 	COALESCE((SELECT COALESCE(NULLIF(u.name,''), u.username) FROM users u WHERE u.id = d.added_by), ''), d.library_id,
-	d.summary, d.keywords, d.due_date, d.action, d.done_at`
+	d.summary, d.keywords, d.due_date, d.action, d.done_at,
+	COALESCE((SELECT x.id FROM docs x WHERE x.id = d.dup_of AND x.library_id = d.library_id AND x.status <> 'missing'), 0)`
 
 type scanner interface{ Scan(...any) error }
 
@@ -318,7 +325,7 @@ func scanDoc(row scanner, extra ...any) (*Doc, error) {
 	var fields, tags, keywords string
 	dest := []any{&d.ID, &d.Status, &d.Path, &d.Title, &d.Sender, &d.SenderID, &d.Date, &amount,
 		&d.Pages, &d.Size, &d.Source, &d.OCR, &d.Notes, &fields, &d.Rule, &d.CreatedAt, &d.UpdatedAt, &d.SHA256, &d.MTime, &tags, &d.AddedBy, &d.LibraryID,
-		&d.Summary, &keywords, &d.Due, &d.Action, &d.DoneAt}
+		&d.Summary, &keywords, &d.Due, &d.Action, &d.DoneAt, &d.DuplicateOf}
 	if err := row.Scan(append(dest, extra...)...); err != nil {
 		return nil, err
 	}
@@ -677,6 +684,7 @@ type DocQuery struct {
 	Q, Status, Year, Month, Sender, Sort string
 	Tags                                 []string // all of them
 	IDs                                  []any    // only these documents (semantic search)
+	Duplicates                           bool     // only those that look like another one
 	Limit, Offset                        int
 }
 
@@ -710,6 +718,9 @@ func (a *App) listDocs(f DocQuery) ([]*Doc, int, error) {
 			where = append(where, `d.doc_date LIKE ?`)
 			args = append(args, p+"%")
 		}
+	}
+	if f.Duplicates {
+		where = append(where, `EXISTS (SELECT 1 FROM docs x WHERE x.id = d.dup_of AND x.library_id = d.library_id AND x.status <> 'missing')`)
 	}
 	if len(f.IDs) > 0 {
 		where = append(where, `d.id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(f.IDs)), ",")+`)`)

@@ -9,6 +9,7 @@
   import DocForm from '../components/DocForm.svelte';
   import Pages from '../components/Pages.svelte';
   import PageEditor from '../components/PageEditor.svelte';
+  import Duplicate from '../components/Duplicate.svelte';
   import Stamps from '../components/Stamps.svelte';
   import MoveTo from '../components/MoveTo.svelte';
   import { formFromDoc, patchFromForm, dueLabel, overdue } from '../lib/docform.js';
@@ -30,6 +31,7 @@
   let showText = $state(false);
   let busy = $state(false);
   let error = $state('');
+  let duplicate = $state(null); // the document this one resembles
   let stamps = $state([]);
   let stampCfg = $state(stampConfig(null));
   let aiOn = $state(false);
@@ -63,6 +65,7 @@
       const [d, s, t, st] = await Promise.all([api.get(`/api/docs/${id}`), api.get('/api/senders'), api.get('/api/tags?suggest=1'), api.get('/api/settings').catch(() => null)]);
       doc = d.doc;
       text = d.text;
+      duplicate = d.duplicate || null;
       stamps = d.stamps || [];
       if (st) { stampCfg = stampConfig(st.settings); aiOn = !!(st.settings.ai?.enabled && st.settings.ai?.base_url && st.settings.ai?.model); }
       senders = s.map((x) => x.name);
@@ -190,6 +193,7 @@
             </div>
           </form>
         {:else}
+          {#if duplicate}<Duplicate {doc} other={duplicate} editable={mayEdit} onremove={remove} onclear={() => (duplicate = null)} />{/if}
           <div class="card box stack">
             {#if doc.summary}<p class="summary">{doc.summary}</p>{/if}
             {#if doc.due || doc.action}

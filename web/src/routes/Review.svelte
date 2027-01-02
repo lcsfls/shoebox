@@ -9,6 +9,7 @@
   import DocForm from '../components/DocForm.svelte';
   import Pages from '../components/Pages.svelte';
   import Jobs from '../components/Jobs.svelte';
+  import Duplicate from '../components/Duplicate.svelte';
   import Stamps from '../components/Stamps.svelte';
   import MoveTo from '../components/MoveTo.svelte';
   import { formFromDoc, patchFromForm } from '../lib/docform.js';
@@ -26,6 +27,7 @@
   let learned = $state([]);
   let stamps = $state([]);
   let stampCfg = $state(stampConfig(null));
+  let duplicate = $state(null); // the document this one resembles
   let ids = $state([]); // the review inbox in order, for previous / next
   let original = ''; // the form as loaded, to notice changes
 
@@ -65,6 +67,7 @@
         api.get(`/api/docs/${docId}`), api.get('/api/senders'), api.get('/api/tags?suggest=1'), api.get('/api/settings'),
       ]);
       doc = d.doc;
+      duplicate = d.duplicate || null;
       stamps = d.stamps || [];
       stampCfg = stampConfig(st.settings);
       senders = s.map((x) => x.name);
@@ -164,6 +167,7 @@
               <button type="button" class="btn small iconbtn next" onclick={() => go(nextId)} disabled={!nextId || busy} aria-label="Next document" title="Next (→)"><Icon name="back" /></button>
             </div>
           {/if}
+          {#if duplicate}<Duplicate {doc} other={duplicate} onremove={remove} onclear={() => { duplicate = null; loadIds(); }} />{/if}
           {#if doc.rule}<p class="matched small"><Icon name="check" size={16} />Rule “{doc.rule}” matched</p>{/if}
           <DocForm bind:form {senders} {tags} idPrefix="rv" docId={doc.id} pages={doc.pages} updated={fileVersion(doc)} {learned} />
           <div class="path">

@@ -199,5 +199,6 @@ func (a *App) refreshText(id int64, abs string) {
 	}
 	a.db.Exec(`UPDATE docs SET pages = ? WHERE id = ?`, pdfPages(context.Background(), abs), id)
 	reindex(a.db, id, &text)
+	a.db.Exec(`UPDATE docs SET dup_checked = 0 WHERE id = ? AND dup_of >= 0`, id)
 	a.dropCache(id)
 }

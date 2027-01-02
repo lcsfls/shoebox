@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { api } from './lib/api.js';
   import { user, counts, toasts, can, setLibraries, library, canEdit, canAdd, askOn } from './lib/stores.js';
+  import UploadStatus from './components/UploadStatus.svelte';
   import LibrarySwitch from './components/LibrarySwitch.svelte';
   import DropZone from './components/DropZone.svelte';
   import MoveTray from './components/MoveTray.svelte';
@@ -154,7 +155,7 @@
         </nav>
         <div class="side-foot">
           <div class="line" data-snow="18"></div>
-          {#if $counts.busy}<p class="working small"><span class="dot"></span>Reading {$counts.busy} document{$counts.busy === 1 ? '' : 's'} …</p>{/if}
+          <UploadStatus />
           <button class="btn ghost small" onclick={cycleTheme} aria-label="Theme: {theme}" title="Theme: {theme}">
             <Icon name={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'auto'} />{theme === 'system' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
           </button>
@@ -260,10 +261,6 @@
     .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
     .side-foot .line { align-self: stretch; height: 1px; background: var(--line-strong); }
   }
-  .working { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: 0.3; } }
-
   .toasts { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-b) + 16px); transform: translateX(-50%); z-index: 50;
     display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 420px); }
   .toast { background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 500; box-shadow: var(--shadow);
@@ -271,5 +268,5 @@
   .toast.bad { background: var(--danger); color: #fff; }
   @keyframes up { from { opacity: 0; transform: translateY(8px); } }
   @media (min-width: 900px) { .toasts { bottom: 24px; } }
-  @media (prefers-reduced-motion: reduce) { .toast, .dot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 </style>

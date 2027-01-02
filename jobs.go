@@ -176,6 +176,9 @@ func (e dupError) Error() string {
 	if t == "" {
 		t = filepath.Base(e.doc.Path)
 	}
+	if e.doc.Status == "inbox" {
+		return fmt.Sprintf("Already waiting in Review: “%s”", t)
+	}
 	return fmt.Sprintf("Already in the archive: “%s”", t)
 }
 
@@ -288,6 +291,7 @@ func (a *App) processIncoming(ctx context.Context, job *Job, step func(string)) 
 		return 0, err
 	}
 	a.db.Exec(`UPDATE docs SET path = ? WHERE id = ?`, name, id)
+	a.checkDup(id) // so Review can say so from the start
 	// every new document waits in Review: it's filed only once someone looked at it
 	return id, nil
 }

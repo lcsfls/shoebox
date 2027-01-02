@@ -50,7 +50,7 @@ func (a *App) handleDocs(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	offset, _ := strconv.Atoi(q.Get("offset"))
 	f := DocQuery{Library: lib, Q: q.Get("q"), Status: q.Get("status"), Year: q.Get("year"), Month: q.Get("month"),
-		Tags: splitTags(q["tag"]), Sender: q.Get("sender"), Sort: q.Get("sort"), Limit: limit, Offset: offset}
+		Tags: splitTags(q["tag"]), Sender: q.Get("sender"), Sort: q.Get("sort"), Duplicates: q.Get("dup") != "", Limit: limit, Offset: offset}
 	var docs []*Doc
 	var total int
 	var err error
@@ -76,7 +76,13 @@ func (a *App) handleDoc(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	writeJSON(w, 200, map[string]any{"doc": d, "text": a.docText(d.ID), "stamps": a.docStamps(d.ID)})
+	out := map[string]any{"doc": d, "text": a.docText(d.ID), "stamps": a.docStamps(d.ID)}
+	if d.DuplicateOf != 0 {
+		if other, err := a.getDoc(d.DuplicateOf); err == nil {
+			out["duplicate"] = other
+		}
+	}
+	writeJSON(w, 200, out)
 }
 
 func (a *App) handleDocUpdate(w http.ResponseWriter, r *http.Request) {
@@ -153,6 +159,7 @@ func (a *App) handleDocDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	a.db.Exec(`DELETE FROM docs WHERE id = ?`, d.ID)
 	a.db.Exec(`DELETE FROM docs_fts WHERE rowid = ?`, d.ID)
+	forgetDup(a.db, d.ID)
 	a.db.Exec(`DELETE FROM doc_chunks WHERE doc_id = ?`, d.ID)
 	a.vectors.changed()
 	a.dropCache(d.ID)

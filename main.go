@@ -143,6 +143,7 @@ func (a *App) run() {
 	go a.housekeeping(ctx)
 	go a.metricsPusher(ctx)
 	go a.embedLoop(ctx)
+	go a.dupLoop(ctx)
 	go func() {
 		log.Printf("Shoebox %s listening on %s (data: %s, archive: %s)", version, a.cfg.Listen, a.cfg.DataDir, a.cfg.Archive)
 		var err error
@@ -215,6 +216,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("PATCH /api/docs/{id}", a.member(a.handleDocUpdate))
 	mux.HandleFunc("POST /api/docs/{id}/file", a.member(a.handleDocFile))
 	mux.HandleFunc("DELETE /api/docs/{id}", a.member(a.handleDocDelete))
+	mux.HandleFunc("POST /api/docs/{id}/not-duplicate", a.member(a.handleNotDuplicate))
 	mux.HandleFunc("GET /api/todo", a.auth(a.handleTodo))
 	mux.HandleFunc("GET /api/semantic", a.auth(a.handleSemanticStatus))
 	mux.HandleFunc("POST /api/ask", a.auth(a.handleAsk))

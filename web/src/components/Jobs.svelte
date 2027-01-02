@@ -1,33 +1,17 @@
 <script>
   // What is being read right now, and what went wrong.
   import { onMount } from 'svelte';
-  import { api } from '../lib/api.js';
-  import { counts } from '../lib/stores.js';
+  import { jobs, watch, dismiss } from '../lib/jobs.js';
   import Icon from './Icon.svelte';
 
   let { onChange } = $props();
-  let jobs = $state([]);
-  let timer;
+  onMount(watch);
   let lastDone = 0;
-
-  async function load() {
-    clearTimeout(timer);
-    try {
-      jobs = await api.get('/api/jobs');
-      const done = jobs.filter((j) => j.state === 'done').length;
-      if (done !== lastDone) { lastDone = done; onChange?.(); }
-    } catch {}
-    const busy = jobs.some((j) => j.state === 'queued' || j.state === 'working');
-    timer = setTimeout(load, busy ? 1500 : 8000);
-  }
-  onMount(() => { load(); return () => clearTimeout(timer); });
-  $effect(() => { if ($counts.busy) load(); });
-
-  async function dismiss(id) {
-    await api.del(`/api/jobs/${id}`).catch(() => {});
-    jobs = jobs.filter((j) => j.id !== id);
-  }
-  let visible = $derived(jobs.filter((j) => j.state !== 'done').slice(0, 6));
+  $effect(() => {
+    const done = $jobs.filter((j) => j.state === 'done').length;
+    if (done !== lastDone) { lastDone = done; onChange?.(); }
+  });
+  let visible = $derived($jobs.filter((j) => j.state !== 'done').slice(0, 6));
 </script>
 
 {#if visible.length}

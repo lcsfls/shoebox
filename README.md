@@ -13,6 +13,7 @@ No Redis, no Celery, no PostgreSQL: one Go binary with a SQLite index, Tesseract
 <details>
 <summary>More screens</summary>
 
+<p><img src="docs/duplicate.png" alt="A second scan of the same letter next to the first one"></p>
 <p><img src="docs/archive-dark.png" alt="The archive in dark mode, with folders, tags and senders"></p>
 <p><img src="docs/storage.png" alt="Storage settings: the archive folder, the folder watcher and how to mount a NAS share"></p>
 </details>
@@ -34,8 +35,9 @@ The letters in the pictures are made up; `e2e/screenshots.mjs` makes them all ag
 - **Scan with the phone, in the browser.** Live camera with page detection, drag the corners if needed, several pages per document, automatic straightening and a clean “document” look. Without HTTPS, it falls back to the phone's camera app and still straightens the photo.
 - **Upload** PDFs and photos, from the phone or the desktop.
 - **Text recognition** with Tesseract: every document becomes a searchable PDF. Optionally a **local AI model** (Baidu's OCR model or any vision model behind an OpenAI-compatible API such as vLLM, Ollama or llama.cpp) reads the pages too, and can suggest title, date, sender and amount.
-- **Sorting on its own.** Sorting rules (any word, all words, exact text, regular expression, fuzzy for OCR typos) set the sender, tags and title. When a rule matches and a date is found, the document is filed without asking; everything else waits in **Review** with the facts already filled in.
+- **Sorting on its own.** Sorting rules (any word, all words, exact text, regular expression, fuzzy for OCR typos) set the sender, tags and title. Every new scan and upload waits in **Review** with the facts already filled in, until someone files it.
 - **It learns from your archive.** A new letter gets the tags and the sender that its most similar filed documents share. Shoebox also **suggests sorting rules**: a line that appears in every letter of one sender and in no other becomes a rule with one click.
+- **Duplicates.** The same file twice is turned away. The same letter scanned again, or scanned and also downloaded, is recognized by its words, numbers, date and amount: Review shows both next to each other, and you decide which one goes. Monthly bills that only look alike are left alone. The archive you already have is looked through in the background (*Archive → Possible duplicates*).
 - **Mark it on the page.** On the desktop, the pen next to a field opens the page: drag a box around the date, the amount or the sender, and Shoebox fills the field.
 - **Pages afterwards.** Reorder, turn, remove or re-crop the pages of a document; the first version is kept.
 - **A plain folder you own.** `archive/family/2026/10/2026-10-24_Stadtwerke_Stromrechnung.pdf`. Title, sender, tags and date are also written into the PDF itself, so the folder makes sense without Shoebox.

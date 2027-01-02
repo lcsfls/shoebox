@@ -25,6 +25,7 @@
   <span class="body">
     <span class="title">{doc.title || 'Untitled'}</span>
     {#if doc.why === 'meaning'}<span class="why" title="Found by meaning, not by the words">similar meaning</span>{/if}
+    {#if doc.duplicate_of}<span class="why" title="Looks like another document">duplicate?</span>{/if}
     {#if doc.due && !doc.done_at}<span class="due" class:late={overdue(doc.due)} title={doc.action || 'Deadline'}>{dueLabel(doc.due)}</span>{/if}
     <span class="meta">{doc.sender || 'Unknown sender'}{#if doc.date}{' · '}{formatDate(doc.date)}{/if}</span>
     {#if doc.snippet}

@@ -625,6 +625,10 @@ func (a *App) handleDocMove(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(`UPDATE docs SET library_id = ?, sender_id = ?, path = ?, updated_at = ? WHERE id = ?`, in.Library, sid, rel, now(), d.ID); err != nil {
 			return err
 		}
+		forgetDup(tx, d.ID)
+		if _, err := tx.Exec(`UPDATE docs SET dup_of = 0, dup_checked = -1 WHERE id = ?`, d.ID); err != nil {
+			return err
+		}
 		return tx.Commit()
 	}()
 	if err != nil {
