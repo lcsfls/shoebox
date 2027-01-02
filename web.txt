@@ -1,0 +1,153 @@
+
+added 21 packages in 1s
+
+> test
+> node --test test/*.test.mjs
+
+TAP version 13
+# Subtest: amounts as people type them
+ok 1 - amounts as people type them
+  ---
+  duration_ms: 2.493248
+  type: 'test'
+  ...
+# Subtest: file name preview matches the server
+ok 2 - file name preview matches the server
+  ---
+  duration_ms: 0.997149
+  type: 'test'
+  ...
+# Subtest: search snippets
+ok 3 - search snippets
+  ---
+  duration_ms: 3.115761
+  type: 'test'
+  ...
+# Subtest: stamp dates and labels
+ok 4 - stamp dates and labels
+  ---
+  duration_ms: 1.170536
+  type: 'test'
+  ...
+# Subtest: a run of work counts from the first file to the last
+ok 5 - a run of work counts from the first file to the last
+  ---
+  duration_ms: 2.280142
+  type: 'test'
+  ...
+# Subtest: finds the corners of a rotated sheet
+ok 6 - finds the corners of a rotated sheet
+  ---
+  duration_ms: 43.914089
+  type: 'test'
+  ...
+# Subtest: gives up on an empty picture
+ok 7 - gives up on an empty picture
+  ---
+  duration_ms: 0.613971
+  type: 'test'
+  ...
+# Subtest: homography maps corners exactly
+ok 8 - homography maps corners exactly
+  ---
+  duration_ms: 0.567652
+  type: 'test'
+  ...
+# Subtest: straightening the sheet gives a white page
+ok 9 - straightening the sheet gives a white page
+  ---
+  duration_ms: 23.799214
+  type: 'test'
+  ...
+# Subtest: document mode makes paper white and text dark
+ok 10 - document mode makes paper white and text dark
+  ---
+  duration_ms: 0.569855
+  type: 'test'
+  ...
+# Subtest: helpers
+ok 11 - helpers
+  ---
+  duration_ms: 0.787508
+  type: 'test'
+  ...
+# Subtest: flatten evens out a flash spot
+ok 12 - flatten evens out a flash spot
+  ---
+  duration_ms: 11.632541
+  type: 'test'
+  ...
+# Subtest: sharpness: a blurred picture scores lower
+ok 13 - sharpness: a blurred picture scores lower
+  ---
+  duration_ms: 2.342974
+  type: 'test'
+  ...
+# Subtest: flatten keeps a large dark logo dark
+ok 14 - flatten keeps a large dark logo dark
+  ---
+  duration_ms: 8.436872
+  type: 'test'
+  ...
+# Subtest: autoShot: waits for a still, sharp page and not twice for the same one
+ok 15 - autoShot: waits for a still, sharp page and not twice for the same one
+  ---
+  duration_ms: 1.349291
+  type: 'test'
+  ...
+# Subtest: loupeSpot: above the finger, away from the hand, inside the window
+ok 16 - loupeSpot: above the finger, away from the hand, inside the window
+  ---
+  duration_ms: 0.395677
+  type: 'test'
+  ...
+# Subtest: each edition comes and goes with its season
+ok 17 - each edition comes and goes with its season
+  ---
+  duration_ms: 1.450261
+  type: 'test'
+  ...
+# Subtest: each can be switched off or left on alone
+ok 18 - each can be switched off or left on alone
+  ---
+  duration_ms: 0.235049
+  type: 'test'
+  ...
+# Subtest: Easter Sunday
+ok 19 - Easter Sunday
+  ---
+  duration_ms: 0.81593
+  type: 'test'
+  ...
+# Subtest: snow goes on over New Year, under the fireworks
+ok 20 - snow goes on over New Year, under the fireworks
+  ---
+  duration_ms: 0.334676
+  type: 'test'
+  ...
+# Subtest: only one edition is always on
+ok 21 - only one edition is always on
+  ---
+  duration_ms: 0.190172
+  type: 'test'
+  ...
+# Subtest: greetings
+ok 22 - greetings
+  ---
+  duration_ms: 0.843551
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 203.714997
+
+> build
+> node build.mjs
+
+built assets/main-FWM52RIQ.js, assets/main-HAZVSEMW.css, assets/scan.worker-V2ZSYZDY.js

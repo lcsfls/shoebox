@@ -1,0 +1,130 @@
+=== RUN   TestScanReviewFileSearch
+2027/01/02 00:20:12 library 1 moved into /tmp/TestScanReviewFileSearch3625848871/001/archive/family (0 entries)
+2027/01/02 00:20:12 No account yet. Open Shoebox in the browser and use this setup code: 9682D242
+--- PASS: TestScanReviewFileSearch (1.74s)
+=== RUN   TestFolderWatcher
+2027/01/02 00:20:14 library 1 moved into /tmp/TestFolderWatcher3870144732/001/archive/family (0 entries)
+2027/01/02 00:20:14 No account yet. Open Shoebox in the browser and use this setup code: BEE7CD40
+2027/01/02 00:20:14 archive scan: 1 new, 0 gone
+2027/01/02 00:20:16 archive scan: 1 new, 1 gone
+2027/01/02 00:20:16 archive scan: 0 new, 1 gone
+--- PASS: TestFolderWatcher (2.11s)
+=== RUN   TestHTTPAuth
+2027/01/02 00:20:16 library 1 moved into /tmp/TestHTTPAuth322828367/001/archive/family (0 entries)
+2027/01/02 00:20:16 No account yet. Open Shoebox in the browser and use this setup code: 412ED04D
+--- PASS: TestHTTPAuth (0.22s)
+=== RUN   TestRolesAndTokens
+2027/01/02 00:20:16 library 1 moved into /tmp/TestRolesAndTokens3380549464/001/archive/family (0 entries)
+2027/01/02 00:20:16 No account yet. Open Shoebox in the browser and use this setup code: 7AC296D0
+--- PASS: TestRolesAndTokens (0.22s)
+=== RUN   TestLearningAndSuggestions
+2027/01/02 00:20:17 library 1 moved into /tmp/TestLearningAndSuggestions375295368/001/archive/family (0 entries)
+2027/01/02 00:20:17 No account yet. Open Shoebox in the browser and use this setup code: 5D733225
+--- PASS: TestLearningAndSuggestions (0.03s)
+=== RUN   TestLibraries
+2027/01/02 00:20:17 library 1 moved into /tmp/TestLibraries1619930222/001/archive/family (0 entries)
+2027/01/02 00:20:17 No account yet. Open Shoebox in the browser and use this setup code: 8B9AAC9F
+2027/01/02 00:20:17 archive scan: 1 new, 0 gone
+--- PASS: TestLibraries (2.48s)
+=== RUN   TestLibraryOwnFolder
+2027/01/02 00:20:19 library 1 moved into /tmp/TestLibraryOwnFolder1595545527/001/archive/family (0 entries)
+2027/01/02 00:20:19 No account yet. Open Shoebox in the browser and use this setup code: 67DE830D
+2027/01/02 00:20:19 library 1 moved into /tmp/TestLibraryOwnFolder1595545527/001/archive/shared (1 entries)
+--- PASS: TestLibraryOwnFolder (0.34s)
+=== RUN   TestHomes
+2027/01/02 00:20:19 library 1 moved into /tmp/TestHomes2021871893/001/archive/family (0 entries)
+2027/01/02 00:20:19 No account yet. Open Shoebox in the browser and use this setup code: A9F88FD3
+--- PASS: TestHomes (0.86s)
+=== RUN   TestMetrics
+2027/01/02 00:20:20 library 1 moved into /tmp/TestMetrics3630470994/001/archive/family (0 entries)
+2027/01/02 00:20:20 No account yet. Open Shoebox in the browser and use this setup code: 1DD2A9CA
+--- PASS: TestMetrics (0.25s)
+=== RUN   TestAIOnly
+2027/01/02 00:20:21 library 1 moved into /tmp/TestAIOnly1517583850/001/archive/family (0 entries)
+2027/01/02 00:20:21 No account yet. Open Shoebox in the browser and use this setup code: 5D8B25F8
+2027/01/02 00:20:21 AI text recognition failed, keeping Tesseract's text: model server answered 500: out of memory
+--- PASS: TestAIOnly (2.27s)
+=== RUN   TestAIEnrich
+2027/01/02 00:20:23 library 1 moved into /tmp/TestAIEnrich1627741119/001/archive/family (0 entries)
+2027/01/02 00:20:23 No account yet. Open Shoebox in the browser and use this setup code: 350CE6B3
+--- PASS: TestAIEnrich (1.72s)
+=== RUN   TestParseEnrich
+--- PASS: TestParseEnrich (0.00s)
+=== RUN   TestSemanticSearch
+2027/01/02 00:20:25 library 1 moved into /tmp/TestSemanticSearch1366129503/001/archive/family (0 entries)
+2027/01/02 00:20:25 No account yet. Open Shoebox in the browser and use this setup code: 743B4CFD
+--- PASS: TestSemanticSearch (0.10s)
+=== RUN   TestAsk
+2027/01/02 00:20:25 library 1 moved into /tmp/TestAsk2192479768/001/archive/family (0 entries)
+2027/01/02 00:20:25 No account yet. Open Shoebox in the browser and use this setup code: 8006243F
+--- PASS: TestAsk (0.15s)
+=== RUN   TestAskSums
+2027/01/02 00:20:25 library 1 moved into /tmp/TestAskSums119464903/001/archive/family (0 entries)
+2027/01/02 00:20:25 No account yet. Open Shoebox in the browser and use this setup code: AA4C3BC1
+--- PASS: TestAskSums (0.17s)
+=== RUN   TestOCRia
+2027/01/02 00:20:25 library 1 moved into /tmp/TestOCRia385505837/001/archive/family (0 entries)
+2027/01/02 00:20:25 No account yet. Open Shoebox in the browser and use this setup code: 2C25FEB1
+2027/01/02 00:20:25 OCRia-nano: exit status 1: boom; Tesseract instead
+--- PASS: TestOCRia (1.34s)
+=== RUN   TestOCRiaReal
+    app_test.go:1338: set SB_TEST_LIT and SB_TEST_LIT_HOME to test with the real model
+--- SKIP: TestOCRiaReal (0.00s)
+=== RUN   TestDuplicates
+2027/01/02 00:20:26 library 1 moved into /tmp/TestDuplicates2493391379/001/archive/family (0 entries)
+2027/01/02 00:20:26 No account yet. Open Shoebox in the browser and use this setup code: 2A00932B
+--- PASS: TestDuplicates (0.14s)
+=== RUN   TestFindDate
+--- PASS: TestFindDate (0.00s)
+=== RUN   TestFindAmount
+--- PASS: TestFindAmount (0.00s)
+=== RUN   TestFTSQuery
+--- PASS: TestFTSQuery (0.00s)
+=== RUN   TestTargetPath
+--- PASS: TestTargetPath (0.00s)
+=== RUN   TestRules
+--- PASS: TestRules (0.00s)
+=== RUN   TestTitleFromFile
+--- PASS: TestTitleFromFile (0.00s)
+=== RUN   TestYearMonthFromPath
+--- PASS: TestYearMonthFromPath (0.00s)
+=== RUN   TestGuessTitleAndSender
+--- PASS: TestGuessTitleAndSender (0.00s)
+=== RUN   TestTitleChecks
+--- PASS: TestTitleChecks (0.00s)
+=== RUN   TestGuessSender
+--- PASS: TestGuessSender (0.00s)
+=== RUN   TestLetterLayout
+--- PASS: TestLetterLayout (0.11s)
+=== RUN   TestPrivacyBetweenAccounts
+2027/01/02 00:20:27 library 1 moved into /tmp/TestPrivacyBetweenAccounts2294759759/001/archive/family (0 entries)
+2027/01/02 00:20:27 No account yet. Open Shoebox in the browser and use this setup code: 4E9081E3
+--- PASS: TestPrivacyBetweenAccounts (0.25s)
+=== RUN   TestClientIPBehindProxy
+--- PASS: TestClientIPBehindProxy (0.00s)
+=== RUN   TestLimiterForgets
+--- PASS: TestLimiterForgets (0.00s)
+=== RUN   TestBurnStamp
+--- PASS: TestBurnStamp (0.65s)
+=== RUN   TestWinAnsi
+--- PASS: TestWinAnsi (0.00s)
+=== RUN   TestStampLabel
+--- PASS: TestStampLabel (0.00s)
+=== RUN   TestFreeSpot
+--- PASS: TestFreeSpot (0.00s)
+=== RUN   TestOCRPipeline
+--- PASS: TestOCRPipeline (1.51s)
+=== RUN   TestMetadataRoundTrip
+--- PASS: TestMetadataRoundTrip (0.88s)
+=== RUN   TestNewerVersion
+--- PASS: TestNewerVersion (0.00s)
+=== RUN   TestApplyUpdate
+    update.go:367: updated v0.2.0 → v0.3.0
+    update.go:370: update: no answer; going back to v0.2.0
+--- PASS: TestApplyUpdate (0.02s)
+=== RUN   TestParseBBox
+--- PASS: TestParseBBox (0.00s)
+=== RUN   TestLooseAmount
+--- PASS: TestLooseAmount (0.00s)
+PASS
+ok  	github.com/lcsfls/shoebox	17.570s
